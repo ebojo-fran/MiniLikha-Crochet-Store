@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MiniLikha</title>
+    <meta name="description" content="Handmade crochet pieces by MiniLikha" id="meta-description" />
+    <link rel="icon" href="../assets/logo.png" />
+    <link rel="stylesheet" href="home.css" />
+    <link rel="stylesheet" href="../cart/cart.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="nav container" aria-label="Main">
+        <a href="home.html" class="brand" aria-label="Home">
+          <img
+            class="logo"
+            id="store-logo"
+            src="../assets/logo.png"
+            onerror="this.onerror=null;this.src='../logo.png';"
+            alt="MiniLikha"
+          />
+        </a>
+        <div class="nav-links">
+          <a href="home.html" aria-current="page">Home</a>
+          <a href="../catalog/catalog.html">Products</a>
+          <a href="../about/about.html">Our Story</a>
+          <a href="../tracking/tracking.html">Contact</a>
+        </div>
+        <div class="nav-actions">
+          <a class="icon-btn hide-mobile" href="../catalog/catalog.html#search" aria-label="Search" data-icon="search"></a>
+          <a class="icon-btn has-count hide-mobile" href="../tracking/tracking.html" aria-label="Notifications" data-icon="bell">
+            <span class="count" id="notif-count" hidden></span>
+          </a>
+          <a class="icon-btn hide-mobile" href="../profile/profile.html?tab=wishlist" aria-label="Wishlist" data-icon="heart"></a>
+          <a class="icon-btn hide-mobile" id="account-link" href="../login/login.html?next=home/home.html" aria-label="Log in" data-icon="user"></a>
+          <button class="icon-btn has-count" type="button" data-open-cart aria-label="Shopping bag" data-icon="bag">
+            <span class="count" id="cart-count" hidden></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main">
+      <!-- Product of the day -->
+      <section class="hero" aria-labelledby="hero-title" aria-busy="true">
+        <div class="container hero-grid" id="hero"></div>
+      </section>
+
+      <!-- Store highlights (hidden when none are configured) -->
+      <div class="container trust-row" id="highlights" hidden></div>
+
+      <!-- Categories -->
+      <section class="section tint" aria-labelledby="categories-title">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title" id="categories-title">Shop by category</h2>
+          </div>
+          <div class="categories" id="categories" aria-busy="true"></div>
+        </div>
+      </section>
+
+      <!-- Best sellers -->
+      <section class="section" aria-labelledby="best-title">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title" id="best-title">Best sellers</h2>
+            <a class="btn secondary" href="../catalog/catalog.html?sort=best">View all best sellers</a>
+          </div>
+          <div class="product-grid" id="best-sellers" aria-busy="true"></div>
+        </div>
+      </section>
+
+      <!-- New arrivals -->
+      <section class="section tint" aria-labelledby="new-title">
+        <div class="container">
+          <div class="section-head">
+            <h2 class="section-title" id="new-title">New arrivals</h2>
+            <a class="btn secondary" href="../catalog/catalog.html">View all new arrivals</a>
+          </div>
+          <div class="product-grid" id="new-arrivals" aria-busy="true"></div>
+        </div>
+      </section>
+
+      <section class="section home-cta">
+        <div class="container">
+          <h2 class="section-title">Browse the full collection</h2>
+          <p class="muted">Search, filter by category and sort every piece in the shop.</p>
+          <a class="btn" href="../catalog/catalog.html">Go to the catalog</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <img
+              class="footer-logo"
+              src="../assets/logo.png"
+              alt="MiniLikha"
+              id="footer-logo"
+            />
+            <p class="muted" id="footer-story"></p>
+          </div>
+          <div>
+            <h4>Explore</h4>
+            <div class="footer-links">
+              <a href="../catalog/catalog.html">Shop all</a>
+              <a href="../profile/profile.html?tab=wishlist">Wishlist</a>
+              <a href="../tracking/tracking.html">My orders</a>
+              <a href="../tracking/tracking.html#track">Track order</a>
+            </div>
+          </div>
+          <div>
+            <h4>About</h4>
+            <div class="footer-links" id="footer-about">
+              <a href="../about/about.html">Our story</a>
+              <a href="../about/about.html#contact">Contact us</a>
+            </div>
+          </div>
+          <div>
+            <h4>Let's connect</h4>
+            <div class="footer-links" id="footer-contact"></div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span id="footer-copyright"></span>
+          <a href="../admin/admin-login.html">Admin login</a>
+        </div>
+      </div>
+    </footer>
+
+    <nav class="mobile-nav" aria-label="Quick links">
+      <a href="home.html" data-icon="home">Home</a>
+      <a href="../catalog/catalog.html" data-icon="shop">Shop</a>
+      <a href="../profile/profile.html?tab=wishlist" data-icon="heart">Saved</a>
+      <button type="button" data-open-cart data-icon="bag">Bag</button>
+      <a href="../login/login.html?next=home/home.html" id="mobile-account" data-icon="user">Login</a>
+    </nav>
+
+    <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+    <script type="module" src="../cart/cart.js"></script>
+    <script type="module" src="home.js"></script>
+  </body>
+</html>

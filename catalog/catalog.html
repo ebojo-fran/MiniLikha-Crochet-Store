@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shop</title>
+    <meta name="description" content="" id="meta-description" />
+    <link rel="icon" href="../assets/minilikha-logo.png" />
+    <link rel="stylesheet" href="catalog.css" />
+    <link rel="stylesheet" href="../cart/cart.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="nav container" aria-label="Main">
+        <a href="../home/home.html" class="brand" aria-label="Home">
+          <img class="logo" id="store-logo" src="../assets/logo.png" alt="" />
+        </a>
+        <div class="nav-links">
+          <a href="../home/home.html">Home</a>
+          <a href="catalog.html" aria-current="page">Shop</a>
+          <a href="../about/about.html">Our Story</a>
+          <a href="../tracking/tracking.html">Track Order</a>
+        </div>
+        <div class="nav-actions">
+          <a class="icon-btn hide-mobile" href="#search" aria-label="Search" data-icon="search"></a>
+          <a class="icon-btn has-count hide-mobile" href="../tracking/tracking.html" aria-label="Notifications" data-icon="bell">
+            <span class="count" id="notif-count" hidden></span>
+          </a>
+          <a class="icon-btn hide-mobile" href="../profile/profile.html?tab=wishlist" aria-label="Wishlist" data-icon="heart"></a>
+          <a class="icon-btn hide-mobile" id="account-link" href="../login/login.html?next=catalog/catalog.html" aria-label="Log in" data-icon="user"></a>
+          <button class="icon-btn has-count" type="button" data-open-cart aria-label="Shopping bag" data-icon="bag">
+            <span class="count" id="cart-count" hidden></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="page" id="main">
+      <div class="container">
+        <a class="back-link" href="../home/home.html">← Back to home</a>
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../home/home.html">Home</a> / <span id="crumb-current">Shop</span>
+        </nav>
+
+        <div class="section-head">
+          <h1 class="section-title" id="page-title">Shop all pieces</h1>
+          <p class="muted" id="result-count" role="status" aria-live="polite"></p>
+        </div>
+
+        <form class="catalog-toolbar" id="toolbar" role="search" autocomplete="off">
+          <div class="search-wrap">
+            <label class="sr-only" for="search">Search products</label>
+            <span class="search-icon" data-icon="search" aria-hidden="true"></span>
+            <input class="input" id="search" type="search" placeholder="Search by product name" aria-autocomplete="list" aria-controls="suggestions" />
+            <div id="suggestions" class="suggestions" role="listbox" hidden></div>
+          </div>
+          <div class="toolbar-field">
+            <label class="sr-only" for="sort">Sort by</label>
+            <select class="input" id="sort">
+              <option value="newest">Newest</option>
+              <option value="best">Best-selling</option>
+              <option value="low">Price: low to high</option>
+              <option value="high">Price: high to low</option>
+            </select>
+          </div>
+          <button class="btn secondary" type="button" id="view-toggle" aria-pressed="false">
+            <span id="view-toggle-icon" data-icon="list"></span><span id="view-toggle-label">List view</span>
+          </button>
+        </form>
+
+        <div class="filter-chips" id="filters" role="group" aria-label="Filter by category"></div>
+
+        <div class="product-grid" id="catalog" aria-busy="true"></div>
+
+        <div class="load-more" id="load-more" hidden>
+          <button class="btn secondary" type="button" id="load-more-btn">Show more pieces</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <img class="footer-logo" src="../assets/logo.png" alt="" id="footer-logo" />
+            <p class="muted" id="footer-story"></p>
+          </div>
+          <div>
+            <h4>Explore</h4>
+            <div class="footer-links">
+              <a href="catalog.html">Shop all</a>
+              <a href="../profile/profile.html?tab=wishlist">Wishlist</a>
+              <a href="../tracking/tracking.html">My orders</a>
+              <a href="../tracking/tracking.html#track">Track order</a>
+            </div>
+          </div>
+          <div>
+            <h4>About</h4>
+            <div class="footer-links" id="footer-about">
+              <a href="../about/about.html">Our story</a>
+              <a href="../about/about.html#contact">Contact us</a>
+            </div>
+          </div>
+          <div>
+            <h4>Let's connect</h4>
+            <div class="footer-links" id="footer-contact"></div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span id="footer-copyright"></span>
+          <a href="../admin/admin-login.html">Admin login</a>
+        </div>
+      </div>
+    </footer>
+
+    <nav class="mobile-nav" aria-label="Quick links">
+      <a href="../home/home.html" data-icon="home">Home</a>
+      <a href="catalog.html" data-icon="shop">Shop</a>
+      <a href="../profile/profile.html?tab=wishlist" data-icon="heart">Saved</a>
+      <button type="button" data-open-cart data-icon="bag">Bag</button>
+      <a href="../login/login.html?next=catalog/catalog.html" id="mobile-account" data-icon="user">Login</a>
+    </nav>
+
+    <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+    <script type="module" src="../cart/cart.js"></script>
+    <script type="module" src="catalog.js"></script>
+  </body>
+</html>

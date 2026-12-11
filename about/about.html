@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Our Story | MiniLikha</title>
+    <meta name="description" content="Learn the story behind MiniLikha — handmade crochet pieces crafted slowly with heart in Bacolod City." />
+    <link rel="icon" href="../assets/logo.png" />
+    <link rel="stylesheet" href="../cart/cart.css" />
+    <link rel="stylesheet" href="about.css" />
+  </head>
+  <body data-page="about">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <nav class="nav container" aria-label="Main">
+        <a href="../home/home.html" class="brand" aria-label="Home">
+          <img
+            class="logo"
+            src="../assets/logo.png"
+            onerror="this.onerror=null;this.src='../assets/minilikha-logo.png';"
+            alt="MiniLikha"
+          />
+        </a>
+        <div class="nav-links">
+          <a href="../home/home.html">Home</a>
+          <a href="../catalog/catalog.html">Products</a>
+          <a href="about.html" aria-current="page">Our Story</a>
+          <a href="../tracking/tracking.html">Order Tracking</a>
+        </div>
+        <div class="nav-actions">
+          <a class="icon-btn hide-mobile" href="../catalog/catalog.html#search" aria-label="Search" data-icon="search"></a>
+          <a class="icon-btn has-count hide-mobile" href="../tracking/tracking.html" aria-label="Orders" data-icon="bell">
+            <span class="count" id="notif-count" hidden></span>
+          </a>
+          <a class="icon-btn hide-mobile" href="../profile/profile.html?tab=wishlist" aria-label="Wishlist" data-icon="heart"></a>
+          <a class="icon-btn hide-mobile" id="account-link" href="../login/login.html?next=about/about.html" aria-label="Log in" data-icon="user"></a>
+          <button class="icon-btn has-count" type="button" data-open-cart aria-label="Shopping bag" data-icon="bag">
+            <span class="count" id="cart-count" hidden></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main" class="page about-page">
+      <div class="container">
+        <a class="back-link" href="../home/home.html">← Back to store</a>
+
+        <!-- Hero Story -->
+        <section class="story story-hero">
+          <div>
+            <span class="eyebrow">Our story</span>
+            <h1 class="display">Small things, made with a lot of heart.</h1>
+            <p class="story-lead" id="about-lead">Handmade crochet accessories, plushies, and custom gifts crafted slowly in Bacolod City.</p>
+            <p>
+              MiniLikha was founded by <strong id="about-owners">MiniLikha Studio</strong> in <strong id="about-started">2024</strong>.
+              From our home in <span id="about-location">Bacolod City, Negros Occidental</span>, we create handmade pieces that help people celebrate friendships, milestones, quiet acts of kindness, and everyday moments worth remembering.
+            </p>
+            <p>
+              Our name brings together the idea of something <em>mini</em>—small, personal, and easy to treasure—with <em>likha</em>, the Filipino word for a creation. It reflects what we love most: turning simple materials into meaningful pieces through patience, imagination, and careful hands.
+            </p>
+            <div class="about-stats" id="about-stats">
+              <div class="stat-pill"><strong id="stat-products">—</strong><span>Active pieces</span></div>
+              <div class="stat-pill"><strong id="stat-categories">—</strong><span>Collections</span></div>
+              <div class="stat-pill"><strong>100%</strong><span>Handmade</span></div>
+            </div>
+            <div class="hero-actions" style="margin-top:22px">
+              <a class="btn" href="../catalog/catalog.html">Meet the collection</a>
+              <a class="btn secondary" href="#contact">Talk to us</a>
+            </div>
+          </div>
+
+          <div class="story-art">
+            <img id="about-hero-image" src="../assets/login-studio.png" alt="Handmade crochet pieces from MiniLikha" decoding="async" />
+            <div class="story-caption">
+              <span class="eyebrow">Made in Bacolod</span>
+              <strong>Created slowly. Given wholeheartedly.</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quote -->
+        <section class="story-quote">
+          <span class="eyebrow">Why we create</span>
+          <blockquote>“A handmade gift carries more than its materials. It carries the time, care, and thought of the person who made it—and the person who chose it.”</blockquote>
+          <p id="quote-author">MiniLikha Studio, founders of MiniLikha</p>
+        </section>
+
+        <!-- Values -->
+        <section class="section about-section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">What matters to us</span>
+              <h2 class="section-title">The values behind every piece</h2>
+            </div>
+          </div>
+          <div class="story-values">
+            <article class="card story-value">
+              <span class="story-value-icon" data-icon="heart"></span>
+              <h3>Made with intention</h3>
+              <p class="muted">We make in small batches so each stitch, knot, color, and finishing detail receives the attention it deserves.</p>
+            </article>
+            <article class="card story-value">
+              <span class="story-value-icon" data-icon="star"></span>
+              <h3>Personal by nature</h3>
+              <p class="muted">Handmade pieces carry gentle variations. Instead of hiding them, we celebrate them as proof that your piece was made by real hands.</p>
+            </article>
+            <article class="card story-value">
+              <span class="story-value-icon" data-icon="users"></span>
+              <h3>Rooted in community</h3>
+              <p class="muted">Being based in Bacolod connects us to a community that values warmth, generosity, creativity, and thoughtful local craftsmanship.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- Process -->
+        <section class="story-process">
+          <div class="story-process-copy">
+            <span class="eyebrow">From our hands to yours</span>
+            <h2 class="section-title">How a MiniLikha piece comes to life</h2>
+            <p class="muted">Each order moves through a simple, careful process. We never rush the details that make a handmade gift feel special.</p>
+          </div>
+          <ol class="process-list">
+            <li>
+              <span>01</span>
+              <div>
+                <h3>Thoughtfully imagined</h3>
+                <p>We begin with a color story, a useful idea, or a feeling we want the finished piece to express.</p>
+              </div>
+            </li>
+            <li>
+              <span>02</span>
+              <div>
+                <h3>Carefully handmade</h3>
+                <p>Materials are shaped and assembled by hand, with close attention to balance, durability, and a clean finish.</p>
+              </div>
+            </li>
+            <li>
+              <span>03</span>
+              <div>
+                <h3>Wrapped for giving</h3>
+                <p>Every order is checked, packed with care, and prepared to feel special from the moment it is received.</p>
+              </div>
+            </li>
+          </ol>
+        </section>
+
+        <!-- Timeline -->
+        <section class="story-timeline card">
+          <div>
+            <span class="eyebrow" id="timeline-year">2024</span>
+            <h2>Where our story began</h2>
+            <p class="muted">MiniLikha officially started as a small handmade business in Bacolod City.</p>
+          </div>
+          <div>
+            <span class="eyebrow">Today</span>
+            <h2>Growing one creation at a time</h2>
+            <p class="muted">We continue to build our collection, listen to our customers, and make gifts that feel personal.</p>
+          </div>
+          <div>
+            <span class="eyebrow">Looking ahead</span>
+            <h2>More reasons to choose handmade</h2>
+            <p class="muted">Our goal is to keep sharing locally made pieces while staying true to the care that started MiniLikha.</p>
+          </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section class="section" id="contact">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">We'd love to hear from you</span>
+              <h2 class="section-title">Let's make something lovely.</h2>
+            </div>
+          </div>
+          <div class="contact-grid">
+            <div class="contact-cards" id="contact-cards">
+              <a class="card contact-card" id="contact-call" href="tel:09171234567">
+                <span class="eyebrow">Call us</span>
+                <h3>0917 123 4567</h3>
+              </a>
+              <a class="card contact-card" id="contact-sms" href="sms:09187654321">
+                <span class="eyebrow">Text us</span>
+                <h3>0918 765 4321</h3>
+              </a>
+              <div class="card contact-card">
+                <span class="eyebrow">Visit our city</span>
+                <h3 id="contact-location">Bacolod City, Negros Occidental</h3>
+                <p class="muted" style="margin:6px 0 0">Message us first for custom orders or pickup arrangements.</p>
+              </div>
+            </div>
+
+            <form class="card contact-form" id="contact-form">
+              <h2>Send us a message</h2>
+              <div class="field">
+                <label for="c-name">Your name</label>
+                <input id="c-name" name="name" required placeholder="Juan Dela Cruz" />
+              </div>
+              <div class="field">
+                <label for="c-contact">Email or phone number</label>
+                <input id="c-contact" name="contact" required placeholder="you@example.com or 09XX XXX XXXX" />
+              </div>
+              <div class="field">
+                <label for="c-message">Message or custom request</label>
+                <textarea id="c-message" name="message" required placeholder="Tell us about your custom piece or inquiry..."></textarea>
+              </div>
+              <p id="contact-status" class="contact-status" role="status"></p>
+              <button class="btn" type="submit" id="contact-submit-btn">Send message</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- Closing -->
+        <section class="story-closing">
+          <span class="eyebrow">Thank you for being here</span>
+          <h2 class="section-title">When you choose MiniLikha, you support a small local dream.</h2>
+          <p class="muted">Every visit, message, order, and recommendation helps our handmade story continue in Bacolod City.</p>
+          <div class="hero-actions" style="justify-content:center;margin-top:20px">
+            <a class="btn" href="../catalog/catalog.html">Shop handmade pieces</a>
+            <a class="btn secondary" href="../tracking/tracking.html">Track an order</a>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <img class="footer-logo" src="../assets/logo.png" onerror="this.onerror=null;this.src='../assets/minilikha-logo.png';" alt="MiniLikha" />
+            <p class="muted">Handmade crochet accessories, plushies, and custom gifts made to order in Bacolod City.</p>
+          </div>
+          <div>
+            <h4>Explore</h4>
+            <div class="footer-links">
+              <a href="../catalog/catalog.html">Shop all</a>
+              <a href="../profile/profile.html?tab=wishlist">Wishlist</a>
+              <a href="../tracking/tracking.html">My orders</a>
+              <a href="../tracking/tracking.html#track">Track order</a>
+            </div>
+          </div>
+          <div>
+            <h4>About</h4>
+            <div class="footer-links">
+              <a href="about.html">Our story</a>
+              <a href="about.html#contact">Contact us</a>
+            </div>
+          </div>
+          <div>
+            <h4>Account</h4>
+            <div class="footer-links">
+              <a href="../profile/profile.html">Profile settings</a>
+              <a href="../cart/cart.html">Shopping bag</a>
+            </div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 MiniLikha. Crafted in Bacolod with care.</span>
+        </div>
+      </div>
+    </footer>
+
+    <nav class="mobile-nav" aria-label="Quick links">
+      <a href="../home/home.html" data-icon="home">Home</a>
+      <a href="../catalog/catalog.html" data-icon="shop">Shop</a>
+      <a href="../profile/profile.html?tab=wishlist" data-icon="heart">Saved</a>
+      <button type="button" data-open-cart data-icon="bag">Bag</button>
+      <a href="../login/login.html?next=about/about.html" id="mobile-account" data-icon="user">Login</a>
+    </nav>
+
+    <div class="toast-wrap" id="toasts" aria-live="polite"></div>
+    <script type="module" src="../cart/cart.js"></script>
+    <script type="module" src="about.js"></script>
+  </body>
+</html>

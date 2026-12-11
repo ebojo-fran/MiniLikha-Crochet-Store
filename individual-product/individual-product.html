@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Explore handmade MiniLikha pieces with gallery, options, and customer reviews." />
+    <title>Product | MiniLikha</title>
+    <link rel="icon" href="../assets/minilikha-logo.png" />
+    <link rel="stylesheet" href="../cart/cart.css" />
+    <link rel="stylesheet" href="individual-product.css" />
+  </head>
+  <body>
+    <div id="site-header"></div>
+
+    <main class="page">
+      <div class="container">
+        <a class="back-link" href="../catalog/catalog.html" data-back>← Back</a>
+
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../catalog/catalog.html">Home</a> /
+          <a href="../catalog/catalog.html#shop">Shop</a> /
+          <span id="crumb-name">Product</span>
+        </nav>
+
+        <!-- Product Detail -->
+        <section class="product-detail">
+          <div class="gallery-col">
+            <div class="gallery-main" id="gallery">
+              <img id="main-image" src="" alt="" />
+              <button
+                class="icon-btn gallery-arrow prev"
+                type="button"
+                data-gallery="-1"
+                aria-label="Previous image"
+                data-tooltip="Previous image"
+              ></button>
+              <button
+                class="icon-btn gallery-arrow next"
+                type="button"
+                data-gallery="1"
+                aria-label="Next image"
+                data-tooltip="Next image"
+              ></button>
+            </div>
+            <div class="thumbs" id="thumbs"></div>
+          </div>
+
+          <div class="product-copy">
+            <span class="eyebrow" id="product-category"></span>
+            <h1 id="product-title"></h1>
+            <div class="rating" id="product-rating"></div>
+            <div class="detail-price" id="product-price"></div>
+            <p class="muted" id="product-description"></p>
+            <span class="badge" id="product-stock"></span>
+
+            <div class="option-row">
+              <strong>Choose an option</strong>
+              <div class="options" id="product-options"></div>
+            </div>
+
+            <div class="purchase-row">
+              <div class="qty" aria-label="Quantity selector">
+                <button type="button" data-product-qty="-1" aria-label="Decrease quantity">−</button>
+                <span id="product-qty">1</span>
+                <button type="button" data-product-qty="1" aria-label="Increase quantity">+</button>
+              </div>
+              <button class="btn" type="button" id="add-to-bag-btn">Add to bag</button>
+              <button class="btn secondary" type="button" id="buy-now-btn">Buy now</button>
+              <button
+                class="icon-btn heart"
+                type="button"
+                id="wishlist-btn"
+                aria-label="Add to wishlist"
+                data-tooltip="Add to wishlist"
+              ></button>
+            </div>
+
+            <button class="btn ghost" type="button" id="share-btn">Share this piece</button>
+
+            <div class="notice">
+              Every MiniLikha piece is handmade. Small variations make yours one of a kind.
+            </div>
+          </div>
+        </section>
+
+        <!-- Customer Reviews -->
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">Customer love</span>
+              <h2 class="section-title">Reviews &amp; ratings</h2>
+            </div>
+          </div>
+          <div id="reviews-list"></div>
+        </section>
+
+        <!-- Related Products -->
+        <section class="section tint related-section">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">More to love</span>
+              <h2 class="section-title">You may also like</h2>
+            </div>
+          </div>
+          <div class="product-grid" id="related-grid"></div>
+        </section>
+
+        <!-- Recently Viewed -->
+        <section class="section hidden" id="recent-section">
+          <div class="section-head">
+            <h2 class="section-title">Recently viewed</h2>
+          </div>
+          <div class="product-grid" id="recent-grid"></div>
+        </section>
+      </div>
+    </main>
+
+    <div id="site-footer"></div>
+
+    <script type="module" src="../cart/cart.js"></script>
+    <script type="module" src="individual-product.js"></script>
+  </body>
+</html>
