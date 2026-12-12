@@ -9,6 +9,7 @@ import { supabase } from "../supabaseClient.js";
 const STORAGE_KEYS = {
   session: "minilikha_customer_session",
   cart: "minilikha_cart",
+  checkoutItems: "minilikha_checkout_items",
   wishlist: "minilikha_wishlist",
   promo: "minilikha_promo",
 };
@@ -153,6 +154,7 @@ async function loadCartState() {
         productId: String(item.productId),
         variant: item.variant || "Default",
         qty: Math.max(1, Number(item.qty) || 1),
+        selected: item.selected !== false,
         product: product || {
           id: String(item.productId),
           name: `Piece #${item.productId}`,
@@ -175,10 +177,25 @@ async function persistCart(items) {
     productId: String(i.productId),
     variant: i.variant || "Default",
     qty: Number(i.qty) || 1,
+    selected: i.selected !== false,
   }));
   writeStorage(STORAGE_KEYS.cart, plain);
   updateCartBadges();
   window.dispatchEvent(new CustomEvent("minilikha:cart-updated", { detail: { items: plain } }));
+}
+
+async function toggleSelectItem(productId, variant, checked) {
+  const row = cartRows.find((i) => i.productId === String(productId) && i.variant === variant);
+  if (!row) return;
+  row.selected = Boolean(checked);
+  await persistCart(cartRows);
+  renderAll();
+}
+
+async function toggleSelectAll(checked) {
+  cartRows.forEach((row) => { row.selected = Boolean(checked); });
+  await persistCart(cartRows);
+  renderAll();
 }
 
 async function updateItemQty(productId, variant, delta) {
@@ -301,23 +318,23 @@ async function applyPromoCode(rawCode) {
 }
 
 function calcTotals() {
-  const subtotal = cartRows.reduce((sum, item) => {
+  const selectedRows = cartRows.filter((item) => item.selected !== false);
+  const subtotal = selectedRows.reduce((sum, item) => {
     const unit = item.product.salePrice || item.product.price || 0;
     return sum + unit * item.qty;
   }, 0);
 
-  let discount = 0;
-  if (activePromo && subtotal > 0) {
-    discount =
-      activePromo.discount_type === "percent"
-        ? Math.round((subtotal * activePromo.discount_value) / 100)
-        : Math.min(subtotal, activePromo.discount_value);
-  }
-
-  const shipping = subtotal > 0 ? shippingFee : 0;
-  const total = Math.max(0, subtotal - discount + shipping);
   const count = cartRows.reduce((sum, item) => sum + item.qty, 0);
-  return { subtotal, discount, shipping, total, count };
+  const selectedQty = selectedRows.reduce((sum, item) => sum + item.qty, 0);
+  return {
+    subtotal,
+    discount: 0,
+    shipping: 0,
+    total: subtotal,
+    count,
+    selectedCount: selectedRows.length,
+    selectedQty,
+  };
 }
 
 function updateCartBadges() {
@@ -386,42 +403,55 @@ function renderPopup() {
   }
 
   foot.hidden = false;
-  body.innerHTML = cartRows
-    .map((item) => {
-      const unit = item.product.salePrice || item.product.price || 0;
-      return `<article class="ml-cart-item">
-        <a href="../individual-product/individual-product.html?id=${encodeURIComponent(item.productId)}">
-          <img src="${safeUrl(item.product.image)}" alt="${esc(item.product.name)}" />
-        </a>
-        <div>
-          <h4>${esc(item.product.name)}</h4>
-          <div class="ml-meta">${esc(item.variant)} · ${money(unit)} each</div>
-          <div class="ml-cart-controls">
-            <div class="ml-qty">
-              <button type="button" data-cart-qty="-1" data-id="${esc(item.productId)}" data-variant="${esc(item.variant)}" aria-label="Decrease quantity">−</button>
-              <span>${item.qty}</span>
-              <button type="button" data-cart-qty="1" data-id="${esc(item.productId)}" data-variant="${esc(item.variant)}" aria-label="Increase quantity">+</button>
+  const allSelected = cartRows.length > 0 && cartRows.every((i) => i.selected !== false);
+  body.innerHTML = `
+    <div class="ml-select-all-row">
+      <label>
+        <input type="checkbox" class="ml-cart-checkbox" data-select-all ${allSelected ? "checked" : ""} />
+        <span>Select all (${sum.selectedCount}/${cartRows.length})</span>
+      </label>
+      <span class="muted" style="font-weight:500;font-size:.78rem">${sum.selectedQty} selected</span>
+    </div>
+    ${cartRows
+      .map((item) => {
+        const unit = item.product.salePrice || item.product.price || 0;
+        const checked = item.selected !== false;
+        return `<article class="ml-cart-item">
+          <input
+            type="checkbox"
+            class="ml-cart-checkbox"
+            data-select-item="${esc(item.productId)}"
+            data-variant="${esc(item.variant)}"
+            aria-label="Select ${esc(item.product.name)} for checkout"
+            ${checked ? "checked" : ""}
+          />
+          <a href="../individual-product/individual-product.html?id=${encodeURIComponent(item.productId)}">
+            <img src="${safeUrl(item.product.image)}" alt="${esc(item.product.name)}" />
+          </a>
+          <div>
+            <h4>${esc(item.product.name)}</h4>
+            <div class="ml-meta">${esc(item.variant)} · ${money(unit)} each</div>
+            <div class="ml-cart-controls">
+              <div class="ml-qty">
+                <button type="button" data-cart-qty="-1" data-id="${esc(item.productId)}" data-variant="${esc(item.variant)}" aria-label="Decrease quantity">−</button>
+                <span>${item.qty}</span>
+                <button type="button" data-cart-qty="1" data-id="${esc(item.productId)}" data-variant="${esc(item.variant)}" aria-label="Increase quantity">+</button>
+              </div>
+              <button type="button" class="ml-text-btn" data-remove-item="${esc(item.productId)}" data-variant="${esc(item.variant)}">Remove</button>
             </div>
-            <button type="button" class="ml-text-btn" data-save-later="${esc(item.productId)}" data-variant="${esc(item.variant)}">Save</button>
-            <button type="button" class="ml-text-btn" data-remove-item="${esc(item.productId)}" data-variant="${esc(item.variant)}">Remove</button>
           </div>
-        </div>
-        <div class="ml-price">${money(unit * item.qty)}</div>
-      </article>`;
-    })
-    .join("");
+          <div class="ml-price">${money(unit * item.qty)}</div>
+        </article>`;
+      })
+      .join("")}`;
 
   foot.innerHTML = `
-    <div class="ml-promo-box">
-      <input type="text" id="ml-popup-promo" value="${esc(activePromo?.code || "")}" placeholder="Promo code (e.g. LIKHA10)" />
-      <button type="button" data-apply-promo="popup">Apply</button>
-    </div>
-    <div class="ml-sum-row"><span>Subtotal</span><strong>${money(sum.subtotal)}</strong></div>
-    <div class="ml-sum-row"><span>Shipping</span><strong>${money(sum.shipping)}</strong></div>
-    ${sum.discount ? `<div class="ml-sum-row"><span>Promo (${esc(activePromo.code)})</span><strong>−${money(sum.discount)}</strong></div>` : ""}
-    <div class="ml-sum-total"><span>Total</span><span>${money(sum.total)}</span></div>
+    <div class="ml-sum-row"><span>Subtotal (${sum.selectedQty} ${sum.selectedQty === 1 ? "item" : "items"})</span><strong>${money(sum.subtotal)}</strong></div>
+    <div class="ml-sum-total"><span>Total</span><span>${money(sum.subtotal)}</span></div>
     <div class="ml-foot-actions">
-      <button type="button" class="ml-btn-primary" data-go-checkout>Proceed to checkout</button>
+      <button type="button" class="ml-btn-primary" data-go-checkout ${sum.selectedCount < 1 ? "disabled" : ""}>
+        Proceed to checkout (${sum.selectedQty})
+      </button>
       <a class="ml-btn-secondary" href="../cart/cart.html">View full bag</a>
     </div>`;
 }
@@ -443,12 +473,29 @@ function renderStandalonePage() {
     return;
   }
 
+  const allSelected = cartRows.length > 0 && cartRows.every((i) => i.selected !== false);
   root.innerHTML = `<div class="cart-layout">
     <div class="card">
+      <div class="cart-select-all">
+        <label>
+          <input type="checkbox" class="cart-checkbox" data-select-all ${allSelected ? "checked" : ""} />
+          <span>Select all (${sum.selectedCount}/${cartRows.length})</span>
+        </label>
+        <span class="muted" style="font-weight:500;font-size:.84rem">${sum.selectedQty} selected for checkout</span>
+      </div>
       ${cartRows
         .map((item) => {
           const unit = item.product.salePrice || item.product.price || 0;
+          const checked = item.selected !== false;
           return `<article class="cart-item">
+            <input
+              type="checkbox"
+              class="cart-checkbox"
+              data-select-item="${esc(item.productId)}"
+              data-variant="${esc(item.variant)}"
+              aria-label="Select ${esc(item.product.name)} for checkout"
+              ${checked ? "checked" : ""}
+            />
             <a href="../individual-product/individual-product.html?id=${encodeURIComponent(item.productId)}">
               <img src="${safeUrl(item.product.image)}" alt="${esc(item.product.name)}" />
             </a>
@@ -462,7 +509,6 @@ function renderStandalonePage() {
                   <span>${item.qty}</span>
                   <button type="button" data-cart-qty="1" data-id="${esc(item.productId)}" data-variant="${esc(item.variant)}">+</button>
                 </div>
-                <button class="btn ghost" type="button" data-save-later="${esc(item.productId)}" data-variant="${esc(item.variant)}">Save for later</button>
                 <button class="btn ghost" type="button" data-remove-item="${esc(item.productId)}" data-variant="${esc(item.variant)}">Remove</button>
               </div>
             </div>
@@ -473,16 +519,11 @@ function renderStandalonePage() {
     </div>
     <aside class="card summary">
       <h2>Order summary</h2>
-      <div class="summary-row"><span>Subtotal</span><strong>${money(sum.subtotal)}</strong></div>
-      <div class="summary-row"><span>Shipping</span><strong>${money(sum.shipping)}</strong></div>
-      ${sum.discount ? `<div class="summary-row"><span>Promo (${esc(activePromo.code)})</span><strong>−${money(sum.discount)}</strong></div>` : ""}
-      <div class="summary-row summary-total"><span>Total</span><strong>${money(sum.total)}</strong></div>
-      <div class="promo-row">
-        <input type="text" id="page-promo" value="${esc(activePromo?.code || "")}" placeholder="LIKHA10" />
-        <button class="btn secondary" type="button" data-apply-promo="page">Apply</button>
-      </div>
-      <small class="muted">Try promo code <strong>LIKHA10</strong> for 10% off.</small>
-      <button class="btn checkout-btn" type="button" data-go-checkout>Proceed to checkout</button>
+      <div class="summary-row"><span>Subtotal (${sum.selectedQty} ${sum.selectedQty === 1 ? "item" : "items"})</span><strong>${money(sum.subtotal)}</strong></div>
+      <div class="summary-row summary-total"><span>Total</span><strong>${money(sum.subtotal)}</strong></div>
+      <button class="btn checkout-btn" type="button" data-go-checkout ${sum.selectedCount < 1 ? "disabled" : ""}>
+        Proceed to checkout (${sum.selectedQty})
+      </button>
     </aside>
   </div>`;
 }
@@ -494,6 +535,14 @@ function renderAll() {
 }
 
 function handleCartAction(event) {
+  const selectAllBox = event.target.closest("[data-select-all]");
+  if (selectAllBox) {
+    return toggleSelectAll(selectAllBox.checked);
+  }
+  const selectItemBox = event.target.closest("[data-select-item]");
+  if (selectItemBox) {
+    return toggleSelectItem(selectItemBox.dataset.selectItem, selectItemBox.dataset.variant, selectItemBox.checked);
+  }
   const qtyBtn = event.target.closest("[data-cart-qty]");
   if (qtyBtn) {
     return updateItemQty(qtyBtn.dataset.id, qtyBtn.dataset.variant, Number(qtyBtn.dataset.cartQty));
@@ -502,16 +551,17 @@ function handleCartAction(event) {
   if (removeBtn) {
     return removeItem(removeBtn.dataset.removeItem, removeBtn.dataset.variant);
   }
-  const saveBtn = event.target.closest("[data-save-later]");
-  if (saveBtn) {
-    return saveForLater(saveBtn.dataset.saveLater, saveBtn.dataset.variant);
-  }
-  const promoBtn = event.target.closest("[data-apply-promo]");
-  if (promoBtn) {
-    const input = promoBtn.dataset.applyPromo === "popup" ? $("#ml-popup-promo") : $("#page-promo");
-    return applyPromoCode(input?.value || "");
-  }
   if (event.target.closest("[data-go-checkout]")) {
+    const selectedItems = cartRows
+      .filter((i) => i.selected !== false)
+      .map((i) => ({ productId: i.productId, variant: i.variant, qty: i.qty }));
+
+    if (!selectedItems.length) {
+      showToast("No items selected", "Please check at least one item to proceed to checkout.");
+      return;
+    }
+
+    writeStorage(STORAGE_KEYS.checkoutItems, selectedItems);
     if (!currentUser) {
       location.href = "../login/login.html?next=checkout/checkout.html";
     } else {
@@ -540,7 +590,29 @@ window.openCart = openCart;
 window.closeCart = closeCart;
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeCart();
+  if (e.key === "Escape") {
+    closeCart();
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    const searchInput = document.querySelector(".nav-search-input");
+    if (searchInput) {
+      e.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    }
+  }
+});
+
+/* ----------------------------------------------------- Inline Header Search Submit */
+document.querySelectorAll("form[data-nav-search]").forEach((form) => {
+  form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const input = form.querySelector(".nav-search-input");
+    const q = String(input?.value || "").trim();
+    const isRoot = !/\/(catalog|individual-product|cart|checkout|profile|tracking|about|login)\//i.test(location.pathname);
+    const catalogTarget = isRoot ? "catalog/catalog.html" : "../catalog/catalog.html";
+    location.href = q ? `${catalogTarget}?q=${encodeURIComponent(q)}` : catalogTarget;
+  });
 });
 
 /* ----------------------------------------------------- Standalone Page Init */

@@ -18,27 +18,25 @@
         </a>
         <div class="nav-links">
           <a href="../index.html">Home</a>
-          <a href="../catalog/catalog.html">Products</a>
-          <a href="../about/about.html">Our Story</a>
-          <a href="../tracking/tracking.html">Order Tracking</a>
+          <a href="../catalog/catalog.html" aria-current="page">Products</a>
+          <a href="../about/about.html">About Us</a>
         </div>
         <div class="nav-actions">
-          <a class="icon-btn hide-mobile" href="../catalog/catalog.html#search" aria-label="Search" data-tooltip="Search">
-            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-          </a>
-          <a class="icon-btn has-count hide-mobile" href="../tracking/tracking.html" aria-label="Notifications" data-tooltip="Notifications">
-            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
-          </a>
-          <a class="icon-btn hide-mobile" href="../profile/profile.html?tab=wishlist" aria-label="Wishlist" data-tooltip="Wishlist">
-            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
-          </a>
-          <a class="icon-btn hide-mobile" id="account-link" href="../profile/profile.html" aria-label="My account" data-tooltip="Account">
-            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-          </a>
-          <button class="icon-btn has-count" type="button" onclick="window.openCart && window.openCart()" aria-label="Shopping bag" data-tooltip="Shopping bag">
+          <form class="nav-search-form" data-nav-search role="search" autocomplete="off">
+            <div class="nav-search-wrap">
+              <span class="nav-search-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+              </span>
+              <input class="nav-search-input" type="search" placeholder="Search handmade gifts" aria-label="Search handmade gifts" />
+            </div>
+          </form>
+          <button class="icon-btn nav-icon-btn has-count" type="button" onclick="window.openCart && window.openCart()" aria-label="Shopping bag" data-tooltip="Shopping bag">
             <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 13H5L6 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
             <span class="count" id="cart-count" hidden></span>
           </button>
+          <a class="icon-btn nav-icon-btn hide-mobile" id="account-link" href="../profile/profile.html" aria-label="My account" data-tooltip="Account">
+            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </a>
         </div>
       </nav>
     </header>
@@ -97,13 +95,6 @@
               </div>
               <button class="btn" type="button" id="add-to-bag-btn">Add to bag</button>
               <button class="btn secondary" type="button" id="buy-now-btn">Buy now</button>
-              <button
-                class="icon-btn heart"
-                type="button"
-                id="wishlist-btn"
-                aria-label="Add to wishlist"
-                data-tooltip="Add to wishlist"
-              ></button>
             </div>
 
             <button class="btn ghost" type="button" id="share-btn">Share this piece</button>
@@ -151,13 +142,12 @@
         <div class="footer-grid">
           <div>
             <img class="footer-logo" src="../assets/minilikha-logo.png" onerror="this.onerror=null;this.src='../assets/logo.png';" alt="MiniLikha" />
-            <p class="muted">Handmade crochet accessories, plushies, and custom gifts crafted slowly in Bacolod City.</p>
+            <p class="muted">A small handmade business based in Bacolod City since February 2026, creating thoughtful pieces made to brighten ordinary and special days.</p>
           </div>
           <div>
             <h4>Explore</h4>
             <div class="footer-links">
               <a href="../catalog/catalog.html">Shop all</a>
-              <a href="../profile/profile.html?tab=wishlist">Wishlist</a>
               <a href="../tracking/tracking.html">My orders</a>
               <a href="../tracking/tracking.html#track">Track order</a>
             </div>
@@ -167,13 +157,15 @@
             <div class="footer-links">
               <a href="../about/about.html">Our story</a>
               <a href="../about/about.html#contact">Contact us</a>
+              <span>Bacolod City, Negros Occidental, Philippines</span>
             </div>
           </div>
           <div>
-            <h4>Account</h4>
+            <h4>Let's connect</h4>
             <div class="footer-links">
-              <a href="../profile/profile.html">Profile settings</a>
-              <a href="../cart/cart.html">Shopping bag</a>
+              <a href="../about/about.html#contact">Send us a message</a>
+              <a href="https://facebook.com/MiniLikha" target="_blank" rel="noreferrer">Facebook · MiniLikha</a>
+              <a href="https://instagram.com/mini_likha" target="_blank" rel="noreferrer">Instagram · @mini_likha</a>
             </div>
           </div>
         </div>

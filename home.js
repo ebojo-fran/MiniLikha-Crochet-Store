@@ -37,7 +37,10 @@ const $ = (selector) => document.querySelector(selector);
 let store = {
   name: "MiniLikha",
   description: "Handmade crochet pieces crafted with care",
-  story: "Handmade crochet accessories, plushies, and custom gifts made to order.",
+  story: "A small handmade business based in Bacolod City since February 2026, creating thoughtful pieces made to brighten ordinary and special days.",
+  location: "Bacolod City, Negros Occidental, Philippines",
+  facebook: "MiniLikha",
+  instagram: "@mini_likha",
   currency: "PHP",
   logoUrl: "assets/minilikha-logo.png",
   highlights: [
@@ -190,6 +193,8 @@ function pickProductOfTheDay(products) {
   return pool[daySeed % pool.length];
 }
 
+const CATEGORY_SYMBOLS = ["✿", "❀", "♡", "✦", "❖", "✾"];
+
 function buildCategories(products) {
   const grouped = new Map();
   for (const p of products) {
@@ -197,15 +202,17 @@ function buildCategories(products) {
     const entry = grouped.get(name) || {
       id: name,
       name,
-      icon: "🧶",
-      imageUrl: p.images[0] || "",
       productCount: 0,
     };
-    if (!entry.imageUrl && p.images[0]) entry.imageUrl = p.images[0];
     entry.productCount += 1;
     grouped.set(name, entry);
   }
-  return Array.from(grouped.values()).sort((a, b) => a.name.localeCompare(b.name));
+  return Array.from(grouped.values())
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((entry, idx) => ({
+      ...entry,
+      icon: CATEGORY_SYMBOLS[idx % CATEGORY_SYMBOLS.length],
+    }));
 }
 
 /* -------------------------------------------------------------------- icons */
@@ -254,11 +261,10 @@ function renderStore() {
     "beforeend",
     (s.location ? `<span>${esc(s.location)}</span>` : "") + (s.owners ? `<span>Owned by ${esc(s.owners)}</span>` : "")
   );
-  const phones = parseList(s.phones);
   $("#footer-contact").innerHTML = [
-    ...phones.map((p, i) => `<a href="${i === 0 ? "tel" : "sms"}:${esc(p)}">${esc(p)}</a>`),
-    s.facebook ? `<a href="https://facebook.com/${encodeURIComponent(s.facebook)}" target="_blank" rel="noreferrer">Facebook: ${esc(s.facebook)}</a>` : "",
-    s.instagram ? `<a href="https://instagram.com/${encodeURIComponent(String(s.instagram).replace(/^@/, ""))}" target="_blank" rel="noreferrer">Instagram: ${esc(s.instagram)}</a>` : "",
+    `<a href="about/about.html#contact">Send us a message</a>`,
+    s.facebook ? `<a href="https://facebook.com/${encodeURIComponent(s.facebook)}" target="_blank" rel="noreferrer">Facebook · ${esc(s.facebook)}</a>` : "",
+    s.instagram ? `<a href="https://instagram.com/${encodeURIComponent(String(s.instagram).replace(/^@/, ""))}" target="_blank" rel="noreferrer">Instagram · ${esc(s.instagram)}</a>` : "",
   ].join("");
   $("#footer-copyright").textContent = s.name ? `© ${new Date().getFullYear()} ${s.name}` : "";
 
@@ -270,14 +276,12 @@ function renderStore() {
 }
 
 function renderSession() {
-  const setCount = (el, n) => { el.textContent = n; el.hidden = !n; };
+  const setCount = (el, n) => { if (!el) return; el.textContent = n; el.hidden = !n; };
   setCount($("#cart-count"), Number(session.cartCount) || 0);
-  setCount($("#notif-count"), Number(session.unreadNotifications) || 0);
   const loggedIn = Boolean(session.user);
-  for (const link of [$("#account-link"), $("#mobile-account")]) link.href = loggedIn ? LINKS.profile : LINKS.login;
-  $("#account-link").setAttribute("aria-label", loggedIn ? "My account" : "Log in");
-  $("#mobile-account").lastChild.textContent = loggedIn ? "Profile" : "Login";
-  document.querySelectorAll("[data-wish]").forEach((btn) => btn.setAttribute("aria-pressed", isSaved(btn.dataset.wish)));
+  for (const link of [$("#account-link"), $("#mobile-account")]) if (link) link.href = loggedIn ? LINKS.profile : LINKS.login;
+  $("#account-link")?.setAttribute("aria-label", loggedIn ? "My account" : "Log in");
+  if ($("#mobile-account")?.lastChild) $("#mobile-account").lastChild.textContent = loggedIn ? "Profile" : "Login";
 }
 
 const isSaved = (id) => (Array.isArray(session.wishlist) ? session.wishlist : []).map(String).includes(String(id));
@@ -293,7 +297,6 @@ function productCard(p) {
     <div class="product-media">
       <a href="${LINKS.product(p.id)}" aria-label="View ${esc(p.name)}">${p.images[0] ? `<img src="${safeUrl(p.images[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : ""}</a>
       <div class="product-badges">${badges}</div>
-      <button class="icon-btn heart" type="button" data-wish="${esc(p.id)}" aria-pressed="${isSaved(p.id)}" aria-label="Save ${esc(p.name)} to wishlist">${icon("heart")}</button>
     </div>
     <div class="product-info">
       <div class="product-meta"><span>${esc(p.category)}</span>${p.rating ? `<span class="rating">★ ${esc(Number(p.rating).toFixed(1))}</span>` : ""}</div>
@@ -330,7 +333,7 @@ const sections = {
     render(items) {
       if (!items.length) return stateBox("No categories yet", "Categories added in Product Management will appear here.");
       return items.map((c) => `<a class="category" href="${LINKS.category(c.name)}">
-        <span class="category-icon" aria-hidden="true">${c.imageUrl ? `<img src="${safeUrl(c.imageUrl)}" alt="">` : esc(c.icon)}</span>
+        <span class="category-icon" aria-hidden="true">${esc(c.icon)}</span>
         <h3>${esc(c.name)}</h3><small class="muted">${c.productCount} ${c.productCount === 1 ? "piece" : "pieces"}</small></a>`).join("");
     },
   },

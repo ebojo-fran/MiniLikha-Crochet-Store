@@ -151,12 +151,44 @@ async function enrichTransactions(txnRows) {
     detailsByTxn.set(key, list);
   }
 
+function parseShippingMeta(addressText) {
+  const raw = String(addressText || "");
+  const courierMatch = raw.match(/\|\s*Courier:\s*([^|(]+?)(?:\s*\(([^)]+)\))?(?=\s*\||$)/i);
+  const trackingMatch = raw.match(/\|\s*Tracking:\s*([A-Z0-9-]+)/i);
+  const isPickup = /^Store Pickup/i.test(raw);
+
+  const courier = isPickup
+    ? "Store Pickup"
+    : courierMatch?.[1]?.trim() || "";
+  const eta = isPickup
+    ? (raw.match(/\(([^)]+)\)/)?.[1] || "Ready in 1–2 days")
+    : courierMatch?.[2]?.trim() || "";
+  const trackingNumber = trackingMatch?.[1]?.trim() || "";
+
+  let trackingUrl = "";
+  const cLower = courier.toLowerCase();
+  if (trackingNumber) {
+    const tn = encodeURIComponent(trackingNumber);
+    if (cLower.includes("spx")) trackingUrl = `https://spx.ph/track?tracking_number=${tn}`;
+    else if (cLower.includes("j&t") || cLower.includes("jnt")) trackingUrl = `https://www.jtexpress.ph/trajectoryQuery?waybillNo=${tn}`;
+    else if (cLower.includes("lbc")) trackingUrl = `https://www.lbcexpress.com/track/?tracking_no=${tn}`;
+  }
+
+  const cleanAddress = raw
+    .replace(/\s*\|\s*Courier:[^|]*/i, "")
+    .replace(/\s*\|\s*Tracking:[^|]*/i, "")
+    .trim();
+
+  return { courier, eta, trackingNumber, trackingUrl, cleanAddress };
+}
+
   return txnRows.map((t) => {
     const cust = custMap.get(String(t.customer_id)) || {};
     const items = detailsByTxn.get(String(t.transaction_id)) || [];
     const itemsSubtotal = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
     const total = Number(t.total_amount || itemsSubtotal || 0);
     const shippingFee = Math.max(0, total - itemsSubtotal);
+    const shipMeta = parseShippingMeta(t.delivery_address);
 
     return {
       id: t.transaction_id,
@@ -166,7 +198,11 @@ async function enrichTransactions(txnRows) {
       customer_name: cust.customer_name || user?.customer_name || "MiniLikha Customer",
       customer_email: cust.customer_email || user?.customer_email || "",
       phone: cust.customer_number || user?.customer_number || "—",
-      shipping_address: t.delivery_address || "",
+      shipping_address: shipMeta.cleanAddress || t.delivery_address || "",
+      courier: shipMeta.courier,
+      eta: shipMeta.eta,
+      tracking_number: shipMeta.trackingNumber,
+      tracking_url: shipMeta.trackingUrl,
       payment_method: t.payment_method || "Cash on Delivery",
       payment_status: t.payment_method === "Cash on Delivery" ? "Pending" : "For verification",
       status: t.order_status || "Order Placed",
@@ -262,6 +298,111 @@ function badgeClass(status) {
   return "";
 }
 
+function buildLogisticsEvents(order) {
+  const baseDate = order.created_at ? new Date(order.created_at) : new Date();
+  const addHours = (hrs) => new Date(baseDate.getTime() + hrs * 3600_000).toISOString();
+  const courier = order.courier || "MiniLikha Courier";
+  const isPickup = courier === "Store Pickup";
+  const destShort = String(order.shipping_address || "your delivery address")
+    .split(",")
+    .slice(1, 4)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join(", ") || "Bacolod City";
+
+  const statusIdx = STATUS_STEPS.indexOf(order.status);
+  const events = [];
+
+  // 0. Order Placed
+  events.push({
+    title: `[MiniLikha Studio, Bacolod City] Order placed and received. Preparing order record.`,
+    time: addHours(0),
+  });
+
+  if (order.status === "Cancelled") {
+    events.push({
+      title: `[MiniLikha Studio, Bacolod City] Order cancelled. Reserved handmade stock has been returned to the shop.`,
+      time: addHours(0.2),
+    });
+    return events.reverse();
+  }
+
+  // 1. Confirmed
+  if (statusIdx >= 1) {
+    events.push({
+      title: `[MiniLikha Studio, Bacolod City] Order confirmed by MiniLikha studio. Yarn & materials allocated.`,
+      time: addHours(2),
+    });
+  }
+
+  // 2. Preparing
+  if (statusIdx >= 2) {
+    events.push({
+      title: `[MiniLikha Studio, Bacolod City] Handmade piece is being crafted, quality-checked, and packed with care.`,
+      time: addHours(12),
+    });
+  }
+
+  // 3. Shipped / In transit
+  if (statusIdx >= 3) {
+    if (isPickup) {
+      events.push({
+        title: `[MiniLikha Studio, Bacolod City] Order is packed and ready for store pickup.`,
+        time: addHours(24),
+      });
+    } else {
+      events.push({
+        title: `[Bacolod City] Parcel handed over to ${courier} and dispatched from Bacolod origin hub.`,
+        time: addHours(24),
+      });
+      events.push({
+        title: `[${courier} Hub] In transit to ${destShort}.`,
+        time: addHours(36),
+      });
+    }
+  }
+
+  // 4. Out for Delivery
+  if (statusIdx >= 4) {
+    events.push({
+      title: isPickup
+        ? `[MiniLikha Studio, Bacolod City] Awaiting customer pickup. Present Order No. ${order.order_number}.`
+        : `[${destShort}] Out for delivery via ${courier}. Rider will contact ${order.phone || "your number"} upon arrival.`,
+      time: addHours(54),
+    });
+  }
+
+  // 5. Delivered
+  if (statusIdx >= 5) {
+    events.push({
+      title: isPickup
+        ? `[MiniLikha Studio, Bacolod City] Order picked up by ${order.customer_name}. Thank you for choosing handmade!`
+        : `[${destShort}] Delivered and received by ${order.customer_name}. Thank you for choosing handmade!`,
+      time: addHours(60),
+    });
+  }
+
+  return events.reverse(); // Newest event at the top (just like reference)
+}
+
+function getStatusBannerText(order) {
+  const courier = order.courier || "MiniLikha";
+  const eta = order.eta || "2–5 business days";
+  if (order.status === "Cancelled") {
+    return `This order has been cancelled. If you believe this was a mistake or need assistance, please <a href="../about/about.html#contact">contact customer service</a>.`;
+  }
+  if (order.status === "Delivered") {
+    return `Your handmade MiniLikha order has been delivered! If you have any feedback or concerns with your parcel, please <a href="../about/about.html#contact">contact customer service</a>.`;
+  }
+  if (courier === "Store Pickup") {
+    return `Your order is scheduled for <strong>Store Pickup</strong> at our Bacolod City studio (${esc(eta)}). We will notify you as soon as it is ready. Questions? <a href="../about/about.html#contact">Contact customer service</a>.`;
+  }
+  if (order.status === "Shipped" || order.status === "Out for Delivery") {
+    return `Your package has left our Bacolod studio via <strong>${esc(courier)}</strong> and is on its way to your delivery address. It is expected to arrive within <strong>${esc(eta)}</strong>. If you have any questions, please <a href="../about/about.html#contact">contact customer service</a>.`;
+  }
+  return `We have received your order and our Bacolod studio is preparing your handmade piece(s). Once handed over to <strong>${esc(courier)}</strong>, estimated delivery is <strong>${esc(eta)}</strong>. Need help? <a href="../about/about.html#contact">Contact customer service</a>.`;
+}
+
 function renderTrackedOrder(order, searchedNumber = "") {
   const root = $("#tracked-order-root");
 
@@ -273,96 +414,115 @@ function renderTrackedOrder(order, searchedNumber = "") {
     root.innerHTML = `<div class="empty" style="margin-bottom:28px">
       <div class="empty-icon">🔍</div>
       <h2>Order "${esc(searchedNumber)}" not found</h2>
-      <p class="muted">Double-check your MiniLikha order number (e.g. ML-261209-4821) and try again.</p>
+      <p class="muted">Double-check your MiniLikha order number (e.g. ML-261212-4821) and try again.</p>
     </div>`;
     return;
   }
 
-  const currentIdx = STATUS_STEPS.indexOf(order.status);
   const isCancelled = order.status === "Cancelled";
   const isOwner =
     user &&
     String(order.customer_email || "").toLowerCase() ===
       String(user.customer_email || "").toLowerCase();
 
+  const displayStatus = order.status === "Shipped" ? "In transit" : order.status;
+  const statusTitleCls = isCancelled
+    ? "is-cancelled"
+    : order.status === "Order Placed"
+    ? "is-pending"
+    : "";
+
+  const firstImg = order.items?.[0]?.product_image || "../assets/logo.png";
+  const shortDestination =
+    String(order.shipping_address || "")
+      .split(",")
+      .slice(1, 4)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .join(", ") || order.shipping_address || "Bacolod City";
+
+  const feedEvents = buildLogisticsEvents(order);
+
   root.innerHTML = `
-    <div class="tracked-header">
-      <div>
-        <span class="eyebrow">Order ${esc(order.order_number)}</span>
-        <h2 class="section-title">${esc(order.status)}</h2>
-        <p class="muted" style="margin:4px 0 0">Placed ${formatDate(order.created_at)}</p>
+    <section class="card logistics-card">
+      <div class="logistics-top">
+        <h2 class="logistics-status-title ${statusTitleCls}">${esc(displayStatus)}</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="badge ${badgeClass(order.status)}">${esc(order.status)}</span>
+          <span class="badge">${esc(order.payment_status || "Pending")}</span>
+        </div>
       </div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <span class="badge ${badgeClass(order.status)}">${esc(order.status)}</span>
-        <span class="badge">${esc(order.payment_status || "Pending")}</span>
+
+      <!-- Row 1: Courier & Waybill / Reference -->
+      <div class="logistics-meta-row">
+        <div class="logistics-meta-left">
+          <img class="logistics-thumb" src="${safeUrl(firstImg)}" alt="Order preview" />
+          <div>
+            <span class="logistics-courier-name">${esc(order.courier || "MiniLikha Logistics")}</span>${
+              order.tracking_number ? `: <strong>${esc(order.tracking_number)}</strong>` : ""
+            }
+          </div>
+        </div>
+        ${
+          order.tracking_number
+            ? `<button type="button" class="logistics-copy-btn" data-copy-tracking="${esc(order.tracking_number)}">Copy</button>`
+            : ""
+        }
       </div>
-    </div>
 
-    <section class="card panel">
-      ${
-        isCancelled
-          ? `<p class="muted" style="margin:0">This order was cancelled. Any reserved handmade stock has been returned to the shop.</p>`
-          : `<div class="timeline">
-              ${STATUS_STEPS.map((step, idx) => {
-                const hist = (order.history || []).find((h) => h.status === step);
-                const cls = idx < currentIdx ? "done" : idx === currentIdx ? "current" : "";
-                return `<div class="timeline-step ${cls}">
-                  <span class="timeline-dot">${idx < currentIdx ? "✓" : idx + 1}</span>
-                  <div>
-                    <strong>${esc(step)}</strong>
-                    <small class="muted">${hist ? formatDate(hist.created_at) : "Waiting"}</small>
-                  </div>
-                </div>`;
-              }).join("")}
-            </div>`
-      }
-    </section>
+      <!-- Row 2: Order No. & Destination with View More -->
+      <div class="logistics-meta-row">
+        <div class="logistics-meta-left">
+          <span class="logistics-truck-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M14 9h4l4 4v4h-3"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+          </span>
+          <div>
+            <div><strong>Order No.:</strong> ${esc(order.order_number)}</div>
+            <div class="muted" style="font-size:.86rem">
+              To: ${esc(shortDestination)}
+              <button type="button" class="logistics-view-more" data-toggle-addr>View More ⌄</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="logistics-copy-btn" data-copy-tracking="${esc(order.order_number)}">Copy</button>
+      </div>
 
-    <div class="track-detail-grid">
-      <section class="card panel" style="margin-bottom:0">
-        <h2>Order summary</h2>
-        ${(order.items || [])
+      <!-- Expandable Full Address Details -->
+      <div class="logistics-address-details" id="logistics-addr-details" hidden>
+        <div><strong>Recipient:</strong> ${esc(order.customer_name)}</div>
+        <div><strong>Phone:</strong> ${esc(order.phone)}</div>
+        <div><strong>Full Address:</strong> ${esc(order.shipping_address)}</div>
+        <div><strong>Payment:</strong> ${esc(order.payment_method)} (${esc(order.payment_status || "Pending")})</div>
+      </div>
+
+      <!-- Status Notice Banner -->
+      <div class="logistics-banner">${getStatusBannerText(order)}</div>
+
+      <!-- Vertical Live Activity Timeline -->
+      <div class="logistics-feed">
+        ${feedEvents
           .map(
-            (item) => `<article class="order-item-row">
-              <img src="${safeUrl(item.product_image || "../assets/logo.png")}" alt="${esc(item.product_name)}" />
+            (ev, idx) => `<div class="feed-item ${idx === 0 ? "latest" : ""} ${isCancelled ? "is-cancelled" : ""}">
+              <span class="feed-dot" aria-hidden="true"></span>
               <div>
-                <h3>${esc(item.product_name)}</h3>
-                <p class="muted" style="margin:0;font-size:.86rem">${esc(item.variant || "Default")} · Qty ${item.quantity}</p>
+                <p class="feed-title">${esc(ev.title)}</p>
+                <div class="feed-time">${formatDate(ev.time)}</div>
+                ${
+                  idx === 0 && !isCancelled && order.status !== "Delivered"
+                    ? `<div class="feed-support-tip">No updates? <a href="../about/about.html#contact">Contact logistics support.</a></div>`
+                    : ""
+                }
               </div>
-              <strong>${money(Number(item.unit_price || 0) * Number(item.quantity || 1))}</strong>
-            </article>`
+            </div>`
           )
           .join("")}
-      </section>
-
-      <aside class="card panel" style="margin-bottom:0">
-        <h2>Delivery &amp; payment</h2>
-        <p><strong>Recipient:</strong> ${esc(order.customer_name)}</p>
-        <p><strong>Address:</strong> ${esc(order.shipping_address)}</p>
-        <p><strong>Phone:</strong> ${esc(order.phone)}</p>
-        <p><strong>Payment:</strong> ${esc(order.payment_method)} (${esc(order.payment_status || "Pending")})</p>
-        <p><strong>Courier:</strong> ${esc(order.courier || "To be assigned")}</p>
-        <p><strong>Tracking no.:</strong> ${esc(order.tracking_number || "To be assigned")}</p>
-        <p><strong>Estimated delivery:</strong> ${order.estimated_delivery ? formatDate(order.estimated_delivery) : "We'll update this soon"}</p>
-        <div class="summary-row"><span>Subtotal</span><strong>${money(order.subtotal)}</strong></div>
-        <div class="summary-row"><span>Shipping</span><strong>${money(order.shipping_fee)}</strong></div>
-        ${Number(order.discount) ? `<div class="summary-row"><span>Discount</span><strong>−${money(order.discount)}</strong></div>` : ""}
-        <div class="summary-row summary-total"><span>Total</span><strong>${money(order.total)}</strong></div>
-
-        <div class="order-card-actions">
-          ${
-            isOwner && order.status === "Order Placed"
-              ? `<button class="btn ghost" type="button" data-cancel-order="${esc(order.order_number)}">Cancel order</button>`
-              : ""
-          }
-          <button class="btn secondary" type="button" data-reorder="${esc(order.order_number)}">Reorder items</button>
-        </div>
-      </aside>
-    </div>`;
+      </div>
+    </section>`;
 }
 
 function renderMyOrders() {
   const root = $("#my-orders-root");
+  if (!root) return;
 
   if (!user) {
     root.innerHTML = `<div class="empty">
@@ -535,9 +695,89 @@ function updateCartBadge() {
   }
 }
 
+function getInitials(name, email) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return String(email || "ML").slice(0, 2).toUpperCase();
+}
+
+function renderAccountSidebar() {
+  const shell = $("#tracking-shell");
+  const sidebar = $("#tracking-sidebar");
+  if (!shell || !sidebar) return;
+
+  if (!user) {
+    sidebar.hidden = true;
+    shell.classList.remove("has-sidebar");
+    return;
+  }
+
+  const initials = getInitials(user.customer_name, user.customer_email);
+  const totalOrdersCount = Math.max(Number(user.total_orders) || 0, myOrders.length);
+  const totalSpentAmt =
+    Number(user.total_spent) ||
+    myOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+  sidebar.hidden = false;
+  shell.classList.add("has-sidebar");
+  sidebar.className = "card profile-sidebar";
+  sidebar.innerHTML = `
+    <div class="profile-user-head">
+      <span class="profile-avatar">${esc(initials)}</span>
+      <div class="profile-user-meta">
+        <strong>${esc(user.customer_name || "MiniLikha Member")}</strong>
+        <small>${esc(user.customer_email || "")}</small>
+      </div>
+    </div>
+
+    <nav class="profile-menu" aria-label="Account navigation">
+      <a href="../profile/profile.html">
+        <span class="profile-menu-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          Account settings
+        </span>
+      </a>
+      <a href="../profile/profile.html?tab=orders" class="active">
+        <span class="profile-menu-left">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>
+          Orders
+        </span>
+        <span>${myOrders.length}</span>
+      </a>
+    </nav>
+
+    <div class="profile-stats-box">
+      <span class="eyebrow">MiniLikha Activity</span>
+      <div class="profile-stats-num">${totalOrdersCount} ${totalOrdersCount === 1 ? "order" : "orders"}</div>
+      <small>Total spent: ${money(totalSpentAmt)}</small>
+    </div>
+
+    <button type="button" class="profile-signout" data-logout>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Sign out
+    </button>`;
+}
+
 async function loadPage(explicitId = "") {
   const storedCustomer = readStorage(STORAGE_KEYS.session, null);
   user = storedCustomer?.customer_id ? storedCustomer : null;
+
+  if (user?.customer_id) {
+    try {
+      const { data } = await supabase
+        .from("customer_management")
+        .select("customer_id, customer_name, customer_number, customer_email, customer_address, total_orders, total_spent")
+        .eq("customer_id", user.customer_id)
+        .maybeSingle();
+      if (data) {
+        user = { ...user, ...data };
+        writeStorage(STORAGE_KEYS.session, user);
+      }
+    } catch {
+      // keep cached session
+    }
+  }
 
   const loggedIn = Boolean(user);
   const acc = $("#account-link");
@@ -554,12 +794,14 @@ async function loadPage(explicitId = "") {
   updateCartBadge();
 
   myOrders = await fetchMyOrders();
+  renderAccountSidebar();
   renderMyOrders();
 
   const params = new URLSearchParams(location.search);
   const queryId = explicitId || params.get("id") || "";
   if (queryId) {
-    $("#track-input").value = queryId;
+    const trackInput = $("#track-input");
+    if (trackInput) trackInput.value = queryId;
     trackedOrder = await fetchOrderByNumber(queryId);
     renderTrackedOrder(trackedOrder, queryId);
   } else if (myOrders.length) {
@@ -570,9 +812,9 @@ async function loadPage(explicitId = "") {
   }
 }
 
-$("#track-search-form").addEventListener("submit", async (e) => {
+$("#track-search-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const id = $("#track-input").value.trim();
+  const id = $("#track-input")?.value.trim();
   if (!id) return;
   history.replaceState({}, "", `?id=${encodeURIComponent(id)}`);
   trackedOrder = await fetchOrderByNumber(id);
@@ -584,11 +826,35 @@ document.addEventListener("click", (e) => {
     window.openCart();
     return;
   }
+  if (e.target.closest("[data-logout]")) {
+    localStorage.removeItem(STORAGE_KEYS.session);
+    toast("Signed out", "See you again soon!");
+    setTimeout(() => location.replace("../index.html"), 500);
+    return;
+  }
+
   const cancelBtn = e.target.closest("[data-cancel-order]");
   if (cancelBtn) return cancelOrder(cancelBtn.dataset.cancelOrder);
 
   const reorderBtn = e.target.closest("[data-reorder]");
   if (reorderBtn) return reorderItems(reorderBtn.dataset.reorder);
+
+  const copyBtn = e.target.closest("[data-copy-tracking]");
+  if (copyBtn) {
+    const code = copyBtn.dataset.copyTracking;
+    navigator.clipboard?.writeText(code).catch(() => {});
+    toast("Copied!", `${code} copied to clipboard.`);
+    return;
+  }
+
+  const toggleAddr = e.target.closest("[data-toggle-addr]");
+  if (toggleAddr) {
+    const box = $("#logistics-addr-details");
+    if (box) {
+      box.hidden = !box.hidden;
+      toggleAddr.textContent = box.hidden ? "View More ⌄" : "View Less ⌃";
+    }
+  }
 });
 
 loadPage();

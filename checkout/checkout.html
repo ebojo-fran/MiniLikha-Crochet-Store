@@ -15,7 +15,7 @@
 
     <header class="site-header">
       <nav class="nav container" aria-label="Main">
-        <a href="../home/home.html" class="brand" aria-label="Home">
+        <a href="../index.html" class="brand" aria-label="Home">
           <img
             class="logo"
             src="../assets/minilikha-logo.png"
@@ -24,21 +24,23 @@
           />
         </a>
         <div class="nav-links">
-          <a href="../home/home.html">Home</a>
+          <a href="../index.html">Home</a>
           <a href="../catalog/catalog.html">Products</a>
-          <a href="../about/about.html">Our Story</a>
-          <a href="../tracking/tracking.html">Order Tracking</a>
+          <a href="../about/about.html">About Us</a>
         </div>
         <div class="nav-actions">
-          <a class="icon-btn hide-mobile" href="../catalog/catalog.html#search" aria-label="Search" data-tooltip="Search" data-icon="search"></a>
-          <a class="icon-btn has-count hide-mobile" href="../tracking/tracking.html" aria-label="Orders" data-tooltip="Notifications" data-icon="bell">
-            <span class="count" id="notif-count" hidden></span>
-          </a>
-          <a class="icon-btn hide-mobile" href="../profile/profile.html?tab=wishlist" aria-label="Wishlist" data-tooltip="Wishlist" data-icon="heart"></a>
-          <a class="icon-btn hide-mobile" id="account-link" href="../login/login.html?next=checkout/checkout.html" aria-label="Log in" data-tooltip="Account" data-icon="user"></a>
-          <button class="icon-btn has-count" type="button" data-open-cart aria-label="Shopping bag" data-tooltip="Shopping bag" data-icon="bag">
+          <form class="nav-search-form" data-nav-search role="search" autocomplete="off">
+            <div class="nav-search-wrap">
+              <span class="nav-search-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+              </span>
+              <input class="nav-search-input" type="search" placeholder="Search handmade gifts" aria-label="Search handmade gifts" />
+            </div>
+          </form>
+          <button class="icon-btn nav-icon-btn has-count" type="button" data-open-cart aria-label="Shopping bag" data-tooltip="Shopping bag" data-icon="bag">
             <span class="count" id="cart-count" hidden></span>
           </button>
+          <a class="icon-btn nav-icon-btn hide-mobile" id="account-link" href="../login/login.html?next=checkout/checkout.html" aria-label="Log in" data-tooltip="Account" data-icon="user"></a>
         </div>
       </nav>
     </header>
@@ -73,13 +75,12 @@
         <div class="footer-grid">
           <div>
             <img class="footer-logo" src="../assets/minilikha-logo.png" onerror="this.onerror=null;this.src='../assets/logo.png';" alt="MiniLikha" />
-            <p class="muted">Handmade crochet accessories, plushies, and custom gifts made to order in Bacolod City.</p>
+            <p class="muted">A small handmade business based in Bacolod City since February 2026, creating thoughtful pieces made to brighten ordinary and special days.</p>
           </div>
           <div>
             <h4>Explore</h4>
             <div class="footer-links">
               <a href="../catalog/catalog.html">Shop all</a>
-              <a href="../profile/profile.html?tab=wishlist">Wishlist</a>
               <a href="../tracking/tracking.html">My orders</a>
               <a href="../tracking/tracking.html#track">Track order</a>
             </div>
@@ -89,13 +90,15 @@
             <div class="footer-links">
               <a href="../about/about.html">Our story</a>
               <a href="../about/about.html#contact">Contact us</a>
+              <span>Bacolod City, Negros Occidental, Philippines</span>
             </div>
           </div>
           <div>
-            <h4>Account</h4>
+            <h4>Let's connect</h4>
             <div class="footer-links">
-              <a href="../profile/profile.html">Profile settings</a>
-              <a href="../cart/cart.html">Shopping bag</a>
+              <a href="../about/about.html#contact">Send us a message</a>
+              <a href="https://facebook.com/MiniLikha" target="_blank" rel="noreferrer">Facebook · MiniLikha</a>
+              <a href="https://instagram.com/mini_likha" target="_blank" rel="noreferrer">Instagram · @mini_likha</a>
             </div>
           </div>
         </div>
@@ -106,9 +109,8 @@
     </footer>
 
     <nav class="mobile-nav" aria-label="Quick links">
-      <a href="../home/home.html" data-icon="home">Home</a>
+      <a href="../index.html" data-icon="home">Home</a>
       <a href="../catalog/catalog.html" data-icon="shop">Shop</a>
-      <a href="../profile/profile.html?tab=wishlist" data-icon="heart">Saved</a>
       <button type="button" data-open-cart data-icon="bag">Bag</button>
       <a href="../login/login.html?next=checkout/checkout.html" id="mobile-account" data-icon="user">Login</a>
     </nav>

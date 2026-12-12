@@ -93,9 +93,62 @@ h1, h2, h3, p { margin-top: 0; }
 
 .card { border: 1px solid rgba(239, 185, 203, .65); border-radius: 22px; background: #fff; box-shadow: var(--shadow-sm); }
 .checkout-layout { display: grid; grid-template-columns: 1fr 380px; align-items: start; gap: 28px; }
-.checkout-panel { padding: 26px; }
-.checkout-panel h2 { font-family: var(--serif); font-size: 1.45rem; margin: 0 0 16px; }
-.checkout-panel .section-divider { margin: 26px 0 18px; padding-top: 22px; border-top: 1px solid var(--blush); }
+.checkout-panel { padding: 26px; display: grid; gap: 22px; }
+.checkout-panel h2 { font-family: var(--serif); font-size: 1.4rem; margin: 0; }
+.checkout-section {
+  padding: 20px;
+  border: 1px solid rgba(239, 185, 203, .65);
+  border-radius: 16px;
+  background: var(--tint);
+  display: grid;
+  gap: 14px;
+}
+.checkout-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(239, 185, 203, .55);
+  flex-wrap: wrap;
+}
+.checkout-section-head h2 {
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  color: #4b1c2a;
+}
+.checkout-section-head .zone-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--pale);
+  color: var(--rose);
+  font-size: .74rem;
+  font-weight: 700;
+}
+
+.shipping-options { display: grid; gap: 10px; }
+.shipping-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--blush);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.shipping-option-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+.shipping-option input { margin-top: 4px; accent-color: var(--rose); }
+.shipping-option:has(input:checked) { border-color: var(--rose); background: var(--pale); }
+.shipping-option-right { text-align: right; flex-shrink: 0; }
+.shipping-fee-tag { display: block; color: var(--rose); font-weight: 800; font-size: .96rem; }
+.shipping-eta-tag { display: block; color: var(--muted); font-size: .76rem; }
 
 .payment-option {
   display: flex;
@@ -105,9 +158,11 @@ h1, h2, h3, p { margin-top: 0; }
   padding: 15px;
   border: 1px solid var(--blush);
   border-radius: 14px;
+  background: #fff;
   cursor: pointer;
   transition: border-color .2s, background .2s;
 }
+.payment-option:last-of-type { margin-bottom: 0; }
 .payment-option input { margin-top: 4px; accent-color: var(--rose); }
 .payment-option:has(input:checked) { border-color: var(--rose); background: var(--pale); }
 

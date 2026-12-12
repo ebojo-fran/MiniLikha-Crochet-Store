@@ -172,7 +172,7 @@ body {
   opacity: 1;
 }
 
-/* ---------- Exact Figma Header & Footer Sizing ---------- */
+/* ---------- Exact Reference Header Layout (Logo | Nav Links | Inline Search + Bag + Profile) ---------- */
 .site-header {
   position: sticky;
   z-index: 100;
@@ -180,19 +180,189 @@ body {
   border-bottom: 1px solid rgba(239, 185, 203, 0.55);
   background: var(--white);
 }
-.logo {
-  width: 220px;
-  height: 76px;
-  object-fit: contain;
+.site-header .nav {
+  display: grid !important;
+  grid-template-columns: auto 1fr auto !important;
+  align-items: center !important;
+  gap: 24px !important;
+  min-height: 82px !important;
 }
+.site-header .brand {
+  display: inline-flex;
+  align-items: center;
+  overflow: visible;
+}
+.site-header .logo {
+  display: block !important;
+  width: 225px !important;
+  height: 82px !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+  transform: scale(1.42);
+  transform-origin: left center;
+}
+.site-header .nav-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+.site-header .nav-links a {
+  position: relative;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+.site-header .nav-links a[aria-current="page"] {
+  color: var(--rose);
+}
+.site-header .nav-links a::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -6px;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--rose);
+  transform: scaleX(0);
+  transition: transform 0.2s ease;
+}
+.site-header .nav-links a:hover::after,
+.site-header .nav-links a[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+.site-header .nav-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+}
+
+/* Inline Pill Search Bar inside Header */
+.nav-search-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: clamp(210px, 24vw, 310px);
+}
+.nav-search-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+.nav-search-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--muted);
+  display: inline-flex;
+  pointer-events: none;
+}
+.nav-search-input {
+  width: 100%;
+  height: 42px;
+  padding: 0 16px 0 40px;
+  border: 1px solid var(--blush);
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 0.88rem;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.nav-search-input::placeholder {
+  color: #9e8a92;
+}
+.nav-search-input:focus {
+  border-color: var(--rose);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(180, 40, 87, 0.1);
+}
+.nav-search-kbd {
+  position: absolute;
+  right: 12px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #a6929a;
+  pointer-events: none;
+  letter-spacing: 0.02em;
+}
+.nav-search-wrap .suggestions {
+  position: absolute;
+  z-index: 200;
+  top: calc(100% + 8px);
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  border: 1px solid var(--blush);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+/* Minimal Bag & Account Icons (matching reference layout) */
+.site-header .nav-icon-btn {
+  position: relative;
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0 !important;
+  border-radius: 50%;
+  background: transparent !important;
+  color: var(--ink) !important;
+  transition: color 0.18s ease, background 0.18s ease;
+}
+.site-header .nav-icon-btn:hover {
+  color: var(--rose) !important;
+  background: var(--pale) !important;
+  transform: none !important;
+}
+.site-header .nav-icon-btn .count {
+  top: -1px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  font-size: 0.65rem;
+}
+
 .footer {
   border-top: 1px solid var(--blush);
   background: var(--tint);
 }
-.footer-logo {
-  width: 275px;
-  height: 112px;
-  object-fit: contain;
+.footer .footer-logo {
+  display: block !important;
+  width: 265px !important;
+  height: 118px !important;
+  object-fit: contain !important;
+  object-position: left center !important;
+  transform: scale(1.18);
+  transform-origin: left center;
+  margin-bottom: 4px;
+}
+
+@media (max-width: 1000px) {
+  .site-header .nav-links { display: none; }
+  .site-header .nav { grid-template-columns: auto 1fr !important; }
+  .site-header .nav-actions { justify-content: flex-end; }
+  .nav-search-form { width: clamp(160px, 38vw, 260px); }
+}
+
+@media (max-width: 760px) {
+  .site-header .logo {
+    width: 175px !important;
+    height: 64px !important;
+    transform: scale(1.28);
+  }
+  .nav-search-form { display: none; }
+  .footer .footer-logo {
+    width: 210px !important;
+    height: 94px !important;
+  }
+  .mobile-nav {
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
 }
 
 /* ---------- Exact Figma Hero Accents (Butterfly & Tilted Note) ---------- */
@@ -256,6 +426,64 @@ body {
 .badge.custom {
   background: linear-gradient(135deg, var(--rose), var(--raspberry));
   color: var(--white);
+}
+
+/* ---------- Expandable Header Search Bar ---------- */
+.header-search-bar {
+  border-top: 1px solid rgba(239, 185, 203, 0.45);
+  background: var(--tint);
+  padding: 12px 0;
+}
+.header-search-form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 680px;
+  margin-inline: auto;
+}
+.header-search-input-wrap {
+  position: relative;
+  flex: 1;
+}
+.header-search-input-wrap .search-icon {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+  display: inline-flex;
+}
+.header-search-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px 0 44px;
+  border: 1px solid var(--blush);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.92rem;
+  outline: none;
+}
+.header-search-input:focus {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 3px rgba(180, 40, 87, 0.1);
+}
+.header-search-close {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--blush);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--rose);
+  flex: 0 0 38px;
+}
+.header-search-close:hover {
+  background: var(--rose);
+  color: #fff;
 }
 
 /* ---------- Responsive Hero Note ---------- */

@@ -38,7 +38,10 @@ const $ = (selector) => document.querySelector(selector);
 let store = {
   name: "MiniLikha",
   description: "Handmade crochet pieces crafted with care",
-  story: "Handmade crochet accessories, plushies, and custom gifts made to order.",
+  story: "A small handmade business based in Bacolod City since February 2026, creating thoughtful pieces made to brighten ordinary and special days.",
+  location: "Bacolod City, Negros Occidental, Philippines",
+  facebook: "MiniLikha",
+  instagram: "@mini_likha",
   currency: "PHP",
   logoUrl: "../assets/minilikha-logo.png",
 };
@@ -282,22 +285,20 @@ function renderStore() {
     (s.location ? `<span>${esc(s.location)}</span>` : "") + (s.owners ? `<span>Owned by ${esc(s.owners)}</span>` : "")
   );
   $("#footer-contact").innerHTML = [
-    ...parseList(s.phones).map((p, i) => `<a href="${i === 0 ? "tel" : "sms"}:${esc(p)}">${esc(p)}</a>`),
-    s.facebook ? `<a href="https://facebook.com/${encodeURIComponent(s.facebook)}" target="_blank" rel="noreferrer">Facebook: ${esc(s.facebook)}</a>` : "",
-    s.instagram ? `<a href="https://instagram.com/${encodeURIComponent(String(s.instagram).replace(/^@/, ""))}" target="_blank" rel="noreferrer">Instagram: ${esc(s.instagram)}</a>` : "",
+    `<a href="../about/about.html#contact">Send us a message</a>`,
+    s.facebook ? `<a href="https://facebook.com/${encodeURIComponent(s.facebook)}" target="_blank" rel="noreferrer">Facebook · ${esc(s.facebook)}</a>` : "",
+    s.instagram ? `<a href="https://instagram.com/${encodeURIComponent(String(s.instagram).replace(/^@/, ""))}" target="_blank" rel="noreferrer">Instagram · ${esc(s.instagram)}</a>` : "",
   ].join("");
   $("#footer-copyright").textContent = s.name ? `© ${new Date().getFullYear()} ${s.name}` : "";
 }
 
 function renderSession() {
-  const setCount = (el, n) => { el.textContent = n; el.hidden = !n; };
+  const setCount = (el, n) => { if (!el) return; el.textContent = n; el.hidden = !n; };
   setCount($("#cart-count"), Number(session.cartCount) || 0);
-  setCount($("#notif-count"), Number(session.unreadNotifications) || 0);
   const loggedIn = Boolean(session.user);
-  for (const link of [$("#account-link"), $("#mobile-account")]) link.href = loggedIn ? LINKS.profile : LINKS.login;
-  $("#account-link").setAttribute("aria-label", loggedIn ? "My account" : "Log in");
-  $("#mobile-account").lastChild.textContent = loggedIn ? "Profile" : "Login";
-  document.querySelectorAll("[data-wish]").forEach((btn) => btn.setAttribute("aria-pressed", isSaved(btn.dataset.wish)));
+  for (const link of [$("#account-link"), $("#mobile-account")]) if (link) link.href = loggedIn ? LINKS.profile : LINKS.login;
+  $("#account-link")?.setAttribute("aria-label", loggedIn ? "My account" : "Log in");
+  if ($("#mobile-account")?.lastChild) $("#mobile-account").lastChild.textContent = loggedIn ? "Profile" : "Login";
 }
 
 function updateTitle() {
@@ -320,7 +321,6 @@ function productCard(p) {
     <div class="product-media">
       <a href="${LINKS.product(p.id)}" aria-label="View ${esc(p.name)}">${p.images[0] ? `<img src="${safeUrl(p.images[0])}" alt="${esc(p.name)}" loading="lazy" decoding="async">` : ""}</a>
       <div class="product-badges">${badges}</div>
-      <button class="icon-btn heart" type="button" data-wish="${esc(p.id)}" aria-pressed="${isSaved(p.id)}" aria-label="Save ${esc(p.name)} to wishlist">${icon("heart")}</button>
     </div>
     <div class="product-info">
       <div class="product-meta"><span>${esc(p.category)}</span>${p.rating ? `<span class="rating">★ ${esc(Number(p.rating).toFixed(1))}</span>` : ""}</div>
@@ -534,8 +534,22 @@ function clearFilters() {
   applyFilters();
 }
 
+function toggleHeaderSearch(forceOpen) {
+  const bar = $("#header-search-bar");
+  if (!bar) return;
+  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : bar.hidden;
+  bar.hidden = !shouldOpen;
+  if (shouldOpen) {
+    setTimeout(() => $("#search")?.focus(), 20);
+  } else {
+    closeSuggestions();
+  }
+}
+
 document.addEventListener("click", (event) => {
   const t = event.target;
+  if (t.closest("[data-open-search]")) return toggleHeaderSearch();
+  if (t.closest("[data-close-search]")) return toggleHeaderSearch(false);
   const add = t.closest("[data-add]");
   if (add) return addToBag(add);
   const wish = t.closest("[data-wish]");
@@ -561,9 +575,10 @@ document.addEventListener("click", (event) => {
   if (!t.closest(".search-wrap")) closeSuggestions();
 });
 
-$("#toolbar").addEventListener("submit", (event) => { event.preventDefault(); closeSuggestions(); });
+$("#toolbar").addEventListener("submit", (event) => { event.preventDefault(); });
+$("#search-form")?.addEventListener("submit", (event) => { event.preventDefault(); closeSuggestions(); });
 $("#search").addEventListener("input", onSearchInput);
-$("#search").addEventListener("keydown", (event) => { if (event.key === "Escape") closeSuggestions(); });
+$("#search").addEventListener("keydown", (event) => { if (event.key === "Escape") toggleHeaderSearch(false); });
 $("#sort").addEventListener("change", (event) => { view.sort = event.target.value; applyFilters(); });
 $("#category-filter").addEventListener("change", (event) => { view.category = event.target.value; applyFilters(); });
 $("#load-more-btn").addEventListener("click", loadMoreProducts);
@@ -575,7 +590,7 @@ async function init() {
   $("#search").value = view.q;
   $("#sort").value = view.sort;
   updateTitle();
-  if (location.hash === "#search") $("#search").focus();
+  if (location.hash === "#search" || view.q) toggleHeaderSearch(true);
 
   const savedCart = readStorage(STORAGE_KEYS.cart, []);
   session.cartCount = savedCart.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);

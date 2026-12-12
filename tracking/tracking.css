@@ -71,9 +71,83 @@ h1, h2, h3, p { margin-top: 0; }
 .badge.sale { background: var(--logo-red); color: #fff; }
 .badge.warning { background: #fff0e0; color: var(--warning); }
 
-/* ---------- Tracking Search & Timeline ---------- */
+/* ---------- Tracking Shell with Persistent Profile Sidebar ---------- */
 .page { min-height: 62vh; padding: 36px 0 80px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 26px; flex-wrap: wrap; }
+.page-head-sub { margin: 6px 0 0; color: var(--muted); font-size: .94rem; }
 .card { border: 1px solid rgba(239, 185, 203, .65); border-radius: 22px; background: #fff; box-shadow: var(--shadow-sm); }
+
+.tracking-shell {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 26px;
+  align-items: start;
+}
+.tracking-shell.has-sidebar {
+  grid-template-columns: 260px 1fr;
+}
+.tracking-main { min-width: 0; }
+
+.profile-sidebar { padding: 20px 16px; display: grid; gap: 16px; position: sticky; top: 104px; }
+.profile-user-head { display: flex; align-items: center; gap: 12px; padding: 4px 6px 14px; border-bottom: 1px solid rgba(239, 185, 203, .55); }
+.profile-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pale);
+  color: var(--rose);
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-weight: 700;
+  flex: 0 0 44px;
+}
+.profile-user-meta { min-width: 0; }
+.profile-user-meta strong { display: block; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-user-meta small { display: block; color: var(--muted); font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.profile-menu { display: grid; gap: 5px; }
+.profile-menu a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: 11px;
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 600;
+  transition: background .15s, color .15s;
+}
+.profile-menu-left { display: inline-flex; align-items: center; gap: 10px; }
+.profile-menu a:hover { background: var(--tint); color: var(--rose); }
+.profile-menu a.active { background: var(--pale); color: var(--rose); font-weight: 700; }
+
+.profile-stats-box {
+  padding: 14px 15px;
+  border-radius: 14px;
+  background: var(--tint);
+  border: 1px solid rgba(239, 185, 203, .65);
+}
+.profile-stats-box .eyebrow { font-size: .68rem; }
+.profile-stats-num { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; color: var(--rose); margin: 4px 0 2px; line-height: 1.1; }
+.profile-stats-box small { color: var(--muted); font-size: .76rem; }
+
+.profile-signout {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 2px;
+  border: 0;
+  border-top: 1px solid rgba(239, 185, 203, .55);
+  background: transparent;
+  color: var(--muted);
+  font-size: .86rem;
+  font-weight: 600;
+}
+.profile-signout:hover { color: var(--logo-red); }
 
 .track-search-card {
   display: grid;
@@ -101,26 +175,197 @@ h1, h2, h3, p { margin-top: 0; }
 .panel { padding: 24px; margin-bottom: 24px; }
 .panel h2 { font-family: var(--serif); font-size: 1.45rem; margin-bottom: 16px; }
 
-.timeline { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 16px 0 8px; }
-.timeline::before { content: ""; position: absolute; z-index: 0; top: 18px; right: 8%; left: 8%; height: 3px; background: var(--blush); }
-.timeline-step { position: relative; z-index: 1; text-align: center; font-size: .78rem; }
-.timeline-step strong { display: block; margin-bottom: 2px; }
-.timeline-dot {
-  display: grid;
-  width: 38px;
-  height: 38px;
-  margin: 0 auto 8px;
+/* ---------- Vertical Logistics Feed (In-App Parcel Tracking) ---------- */
+.logistics-card {
+  overflow: hidden;
+  padding: 0;
+  margin-bottom: 24px;
+}
+.logistics-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 24px;
+  border-bottom: 1px solid rgba(239, 185, 203, .55);
+  background: var(--tint);
+  flex-wrap: wrap;
+}
+.logistics-status-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  color: var(--success);
+}
+.logistics-status-title.is-cancelled { color: var(--logo-red); }
+.logistics-status-title.is-pending { color: var(--rose); }
+
+.logistics-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 15px 24px;
+  border-bottom: 1px solid rgba(239, 185, 203, .45);
+  flex-wrap: wrap;
+}
+.logistics-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.logistics-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--pale);
+  flex: 0 0 44px;
+}
+.logistics-truck-icon {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
   place-items: center;
-  border: 4px solid #fff;
-  border-radius: 50%;
-  background: var(--blush);
-  box-shadow: 0 0 0 1px var(--blush);
-  color: #fff;
+  border-radius: 10px;
+  background: var(--pale);
+  color: var(--rose);
+  flex: 0 0 44px;
+}
+.logistics-courier-name {
+  color: var(--success);
   font-weight: 800;
 }
-.timeline-step.done .timeline-dot,
-.timeline-step.current .timeline-dot { background: var(--rose); box-shadow: 0 0 0 1px var(--rose); }
-.timeline-step.current .timeline-dot { box-shadow: 0 0 0 5px rgba(180, 40, 87, .16); }
+.logistics-copy-btn {
+  padding: 5px 12px;
+  border: 1px solid var(--blush);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-size: .78rem;
+  font-weight: 600;
+}
+.logistics-copy-btn:hover {
+  border-color: var(--rose);
+  color: var(--rose);
+  background: var(--pale);
+}
+.logistics-view-more {
+  border: 0;
+  background: transparent;
+  color: var(--rose);
+  font-size: .82rem;
+  font-weight: 700;
+  padding: 0 4px;
+}
+.logistics-view-more:hover { text-decoration: underline; }
+
+.logistics-address-details {
+  padding: 14px 24px;
+  background: #fff9fb;
+  border-bottom: 1px solid rgba(239, 185, 203, .45);
+  font-size: .88rem;
+  display: grid;
+  gap: 4px;
+}
+
+.logistics-banner {
+  margin: 18px 24px 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #fff8df;
+  border: 1px solid #f2e1a6;
+  color: #4a3d1f;
+  font-size: .88rem;
+  line-height: 1.55;
+}
+.logistics-banner a {
+  color: var(--rose);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.logistics-feed {
+  position: relative;
+  padding: 18px 24px 26px;
+  display: grid;
+  gap: 0;
+}
+.feed-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 14px;
+  padding-bottom: 22px;
+}
+.feed-item:last-child { padding-bottom: 0; }
+.feed-item::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: -4px;
+  left: 9px;
+  width: 2px;
+  background: #e7dce0;
+}
+.feed-item:last-child::before { display: none; }
+
+.feed-dot {
+  position: relative;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  margin: 5px 0 0 4px;
+  border-radius: 50%;
+  background: #cfc2c7;
+}
+.feed-item.latest .feed-dot {
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0 2px;
+  background: var(--success);
+  box-shadow: 0 0 0 4px rgba(47, 143, 107, 0.22);
+}
+.feed-item.latest.is-cancelled .feed-dot {
+  background: var(--logo-red);
+  box-shadow: 0 0 0 4px rgba(230, 57, 70, 0.2);
+}
+.feed-title {
+  margin: 0 0 3px;
+  font-size: .95rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.feed-item.latest .feed-title {
+  color: var(--success);
+  font-weight: 700;
+}
+.feed-item.latest.is-cancelled .feed-title {
+  color: var(--logo-red);
+}
+.feed-time {
+  font-size: .8rem;
+  color: var(--muted);
+}
+.feed-item.latest .feed-time {
+  color: var(--success);
+  font-weight: 600;
+}
+.feed-support-tip {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff8df;
+  border: 1px solid #f2e1a6;
+  font-size: .84rem;
+  color: #4a3d1f;
+}
+.feed-support-tip a {
+  color: var(--rose);
+  font-weight: 700;
+  text-decoration: underline;
+}
 
 .track-detail-grid { display: grid; grid-template-columns: 1fr 360px; gap: 24px; align-items: start; margin-bottom: 36px; }
 .order-item-row { display: grid; grid-template-columns: 72px 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid rgba(239, 185, 203, .6); }
@@ -158,6 +403,8 @@ h1, h2, h3, p { margin-top: 0; }
 @media (max-width: 960px) {
   .nav-links { display: none; }
   .nav { grid-template-columns: 1fr auto; }
+  .tracking-shell.has-sidebar { grid-template-columns: 1fr; }
+  .profile-sidebar { position: static; }
   .track-search-card { grid-template-columns: 1fr; }
   .track-detail-grid { grid-template-columns: 1fr; }
   .footer-grid { grid-template-columns: 1fr 1fr; }

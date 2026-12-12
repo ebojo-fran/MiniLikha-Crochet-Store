@@ -413,6 +413,9 @@ function render() {
       <div class="auth-region" id="auth-region">
         <div class="auth-region-inner">
           <div class="auth-top-bar">
+            <a href="../index.html" aria-label="MiniLikha home">
+              <img class="auth-mobile-logo" src="../assets/minilikha-logo.png" onerror="this.onerror=null;this.src='../assets/logo.png';" alt="MiniLikha" />
+            </a>
             <span class="auth-lock">${icon("lock", 22)}</span>
             <a class="back-link" href="../index.html">← Back to store</a>
           </div>

@@ -300,16 +300,12 @@ function addItemToCart(product, qty, variant) {
   return { ok: true, message: `${product.name} (${cleanVariant}) × ${qty}` };
 }
 
-function miniCard(p, wishlist) {
-  const saved = wishlist.map(String).includes(String(p.id));
+function miniCard(p) {
   return `<article class="product-card">
     <div class="product-media">
       <a href="${LINKS.product(p.id)}" aria-label="View ${escapeHtml(p.name)}">
         <img src="${safeUrl(p.images[0])}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">
       </a>
-      <button class="icon-btn heart ${saved ? "active" : ""}" type="button" data-wish="${escapeHtml(p.id)}" aria-pressed="${saved}" aria-label="Save ${escapeHtml(p.name)} to wishlist">
-        ${icon("heart")}
-      </button>
     </div>
     <div class="product-info">
       <div class="product-meta"><span>${escapeHtml(p.category)}</span></div>

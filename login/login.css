@@ -166,7 +166,8 @@ h1, h2, h3, p { margin-top: 0; }
 .auth-story::before { width: 320px; height: 320px; top: -145px; right: -110px; }
 .auth-story::after { width: 240px; height: 240px; bottom: -140px; left: -100px; }
 .auth-story > * { position: relative; z-index: 1; }
-.auth-story-logo { width: 210px; height: 78px; object-fit: contain; object-position: left center; }
+.auth-story-logo { width: 240px; height: 92px; object-fit: contain; object-position: left center; transform: scale(1.18); transform-origin: left center; }
+.auth-mobile-logo { display: none; width: 170px; height: 64px; object-fit: contain; object-position: left center; }
 .auth-brand-tag {
   align-self: flex-start;
   padding: 7px 14px;
@@ -279,6 +280,7 @@ h1, h2, h3, p { margin-top: 0; }
 @media (max-width: 960px) {
   .auth-dialog { grid-template-columns: 1fr; }
   .auth-story { display: none; }
+  .auth-mobile-logo { display: block; }
   .auth-region { padding: 28px 20px 44px; justify-content: flex-start; }
 }
 @media (max-width: 600px) {

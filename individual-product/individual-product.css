@@ -332,8 +332,44 @@ h1, h2, h3, p { margin-top: 0; }
 .purchase-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   margin: 25px 0 14px;
+}
+
+.qty {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 4px;
+  border: 1px solid var(--blush);
+  border-radius: 999px;
+  background: var(--white);
+}
+
+.qty button {
+  display: inline-grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--rose);
+  font-size: 1.15rem;
+  font-weight: 800;
+  transition: background 0.15s ease;
+}
+
+.qty button:hover {
+  background: var(--pale);
+}
+
+.qty span {
+  min-width: 32px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .purchase-row .heart {
