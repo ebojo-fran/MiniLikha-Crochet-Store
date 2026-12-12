@@ -116,6 +116,7 @@ async function loadProductsFromSupabase() {
       price: Number(row.product_price ?? row.price ?? 0),
       salePrice: Number(row.sale_price ?? 0) || null,
       image: row.product_image || varImageMap.get(id) || "../assets/logo.png",
+      customizable: Boolean(row.customizable),
       stock: stockMap.has(id) ? stockMap.get(id) : Number(row.stock ?? 10),
     });
   }
@@ -183,7 +184,7 @@ async function persistCart(items) {
 async function updateItemQty(productId, variant, delta) {
   const row = cartRows.find((i) => i.productId === String(productId) && i.variant === variant);
   if (!row) return;
-  const maxStock = Math.max(1, row.product.stock || 99);
+  const maxStock = row.product.customizable ? Math.max(10, row.product.stock || 0) : Math.max(1, row.product.stock || 99);
   const nextQty = row.qty + delta;
 
   if (nextQty <= 0) {

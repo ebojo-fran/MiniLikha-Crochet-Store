@@ -39,11 +39,11 @@ let store = {
   description: "Handmade crochet pieces crafted with care",
   story: "Handmade crochet accessories, plushies, and custom gifts made to order.",
   currency: "PHP",
-  logoUrl: "../assets/logo.png",
+  logoUrl: "assets/minilikha-logo.png",
   highlights: [
-    { icon: "🧶", title: "Thoughtfully Handmade", text: "Every stitch has a story" },
-    { icon: "✨", title: "Made in Bacolod", text: "Supporting local makers" },
-    { icon: "📦", title: "Gift-ready", text: "Packed with extra care" },
+    { icon: "♡", title: "Thoughtfully handmade", text: "Every stitch has a story" },
+    { icon: "⌖", title: "Made in Bacolod", text: "Supporting local makers" },
+    { icon: "♢", title: "Gift-ready", text: "Packed with extra care" },
   ],
 };
 
@@ -155,6 +155,7 @@ function mapSupabaseProducts(productRows, finishedRows) {
         price: Number(pick(row, "product_price", "price") ?? 0),
         salePrice: Number(pick(row, "sale_price", "salePrice") ?? 0) || null,
         stock,
+        customizable: Boolean(pick(row, "customizable", "is_customizable")),
         rating: pick(row, "rating", "average_rating"),
         variants,
         images,
@@ -283,9 +284,10 @@ const isSaved = (id) => (Array.isArray(session.wishlist) ? session.wishlist : []
 
 function productCard(p) {
   const badges = [
+    p.customizable ? '<span class="badge custom">Customizable</span>' : "",
     p.salePrice ? '<span class="badge sale">Sale</span>' : "",
-    p.stock > 0 && p.stock <= 5 ? '<span class="badge warning">Low stock</span>' : "",
-    p.stock < 1 ? '<span class="badge">Sold out</span>' : "",
+    !p.customizable && p.stock > 0 && p.stock <= 5 ? '<span class="badge warning">Low stock</span>' : "",
+    !p.customizable && p.stock < 1 ? '<span class="badge">Sold out</span>' : "",
   ].join("");
   return `<article class="product-card">
     <div class="product-media">
@@ -314,11 +316,11 @@ const sections = {
           <p>${esc(p.description)}</p>
           <div class="hero-price">${money(p.salePrice || p.price)}${p.salePrice ? `<del>${money(p.price)}</del>` : ""}</div>
           <div class="hero-actions">
-            <a class="btn" href="${LINKS.product(p.id)}">View this piece</a>
-            <button class="btn secondary" type="button" data-add="${esc(p.id)}" data-variant="${esc(p.variants[0] ?? "")}" ${p.stock < 1 ? "disabled" : ""}>${p.stock < 1 ? "Sold out" : "Add to bag"}</button>
+            <a class="btn" href="${LINKS.product(p.id)}">${p.customizable ? "Customize this piece" : "View this piece"}</a>
+            ${p.customizable ? "" : `<button class="btn secondary" type="button" data-add="${esc(p.id)}" data-variant="${esc(p.variants[0] ?? "")}" ${p.stock < 1 ? "disabled" : ""}>${p.stock < 1 ? "Sold out" : "Add to bag"}</button>`}
           </div>
         </div>
-        <div class="hero-media"><div class="hero-img-shell">${p.images[0] ? `<img class="hero-img" src="${safeUrl(p.images[0])}" alt="${esc(p.name)}" fetchpriority="high" decoding="async">` : '<div class="hero-img"></div>'}</div></div>`;
+        <div class="hero-media"><div class="hero-img-shell">${p.images[0] ? `<img class="hero-img" src="${safeUrl(p.images[0])}" alt="${esc(p.name)}" fetchpriority="high" decoding="async">` : '<div class="hero-img"></div>'}</div><div class="hero-note"><span class="eyebrow">Made by hand</span><br><strong>Never mass produced</strong></div></div>`;
     },
   },
   categories: {

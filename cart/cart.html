@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Your Shopping Bag | MiniLikha</title>
     <meta name="description" content="Review your MiniLikha handmade crochet pieces before checkout." />
-    <link rel="icon" href="../assets/logo.png" />
+    <link rel="icon" href="../assets/minilikha-logo.png" />
+    <link rel="stylesheet" href="../styles/figma-theme.css" />
     <link rel="stylesheet" href="cart.css" />
   </head>
   <body data-page="cart">
@@ -16,8 +17,8 @@
         <a href="../home/home.html" class="brand" aria-label="Home">
           <img
             class="logo"
-            src="../assets/logo.png"
-            onerror="this.onerror=null;this.src='../assets/minilikha-logo.png';"
+            src="../assets/minilikha-logo.png"
+            onerror="this.onerror=null;this.src='../assets/logo.png';"
             alt="MiniLikha"
           />
         </a>
@@ -28,13 +29,13 @@
           <a href="../tracking/tracking.html">Order Tracking</a>
         </div>
         <div class="nav-actions">
-          <a class="icon-btn hide-mobile" href="../catalog/catalog.html#search" aria-label="Search" data-icon="search"></a>
-          <a class="icon-btn has-count hide-mobile" href="../tracking/tracking.html" aria-label="Orders & Notifications" data-icon="bell">
+          <a class="icon-btn hide-mobile" href="../catalog/catalog.html#search" aria-label="Search" data-tooltip="Search" data-icon="search"></a>
+          <a class="icon-btn has-count hide-mobile" href="../tracking/tracking.html" aria-label="Orders & Notifications" data-tooltip="Notifications" data-icon="bell">
             <span class="count" id="notif-count" hidden></span>
           </a>
-          <a class="icon-btn hide-mobile" href="../profile/profile.html?tab=wishlist" aria-label="Wishlist" data-icon="heart"></a>
-          <a class="icon-btn hide-mobile" id="account-link" href="../login/login.html?next=cart/cart.html" aria-label="Log in" data-icon="user"></a>
-          <button class="icon-btn has-count" type="button" data-open-cart aria-label="Open Cart Popup" data-icon="bag">
+          <a class="icon-btn hide-mobile" href="../profile/profile.html?tab=wishlist" aria-label="Wishlist" data-tooltip="Wishlist" data-icon="heart"></a>
+          <a class="icon-btn hide-mobile" id="account-link" href="../login/login.html?next=cart/cart.html" aria-label="Log in" data-tooltip="Account" data-icon="user"></a>
+          <button class="icon-btn has-count" type="button" data-open-cart aria-label="Open Cart Popup" data-tooltip="Shopping bag" data-icon="bag">
             <span class="count" id="cart-count" hidden></span>
           </button>
         </div>
@@ -63,7 +64,7 @@
       <div class="container">
         <div class="footer-grid">
           <div>
-            <img class="footer-logo" src="../assets/logo.png" onerror="this.onerror=null;this.src='../assets/minilikha-logo.png';" alt="MiniLikha" />
+            <img class="footer-logo" src="../assets/minilikha-logo.png" onerror="this.onerror=null;this.src='../assets/logo.png';" alt="MiniLikha" />
             <p class="muted">Handmade crochet accessories, plushies, and custom gifts made to order in Bacolod City.</p>
           </div>
           <div>

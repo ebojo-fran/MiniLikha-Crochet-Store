@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>MiniLikha</title>
     <meta name="description" content="Handmade crochet pieces by MiniLikha" id="meta-description" />
-    <link rel="icon" href="../assets/logo.png" />
+    <link rel="icon" href="assets/minilikha-logo.png" />
+    <link rel="stylesheet" href="styles/figma-theme.css" />
     <link rel="stylesheet" href="home.css" />
-    <link rel="stylesheet" href="../cart/cart.css" />
+    <link rel="stylesheet" href="cart/cart.css" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -18,8 +19,8 @@
           <img
             class="logo"
             id="store-logo"
-            src="../assets/logo.png"
-            onerror="this.onerror=null;this.src='../logo.png';"
+            src="assets/minilikha-logo.png"
+            onerror="this.onerror=null;this.src='assets/logo.png';"
             alt="MiniLikha"
           />
         </a>
@@ -30,13 +31,13 @@
           <a href="../tracking/tracking.html">Contact</a>
         </div>
         <div class="nav-actions">
-          <a class="icon-btn hide-mobile" href="../catalog/catalog.html#search" aria-label="Search" data-icon="search"></a>
-          <a class="icon-btn has-count hide-mobile" href="../tracking/tracking.html" aria-label="Notifications" data-icon="bell">
+          <a class="icon-btn hide-mobile" href="catalog/catalog.html#search" aria-label="Search" data-tooltip="Search" data-icon="search"></a>
+          <a class="icon-btn has-count hide-mobile" href="tracking/tracking.html" aria-label="Notifications" data-tooltip="Notifications" data-icon="bell">
             <span class="count" id="notif-count" hidden></span>
           </a>
-          <a class="icon-btn hide-mobile" href="../profile/profile.html?tab=wishlist" aria-label="Wishlist" data-icon="heart"></a>
-          <a class="icon-btn hide-mobile" id="account-link" href="../login/login.html?next=home/home.html" aria-label="Log in" data-icon="user"></a>
-          <button class="icon-btn has-count" type="button" data-open-cart aria-label="Shopping bag" data-icon="bag">
+          <a class="icon-btn hide-mobile" href="profile/profile.html?tab=wishlist" aria-label="Wishlist" data-tooltip="Wishlist" data-icon="heart"></a>
+          <a class="icon-btn hide-mobile" id="account-link" href="login/login.html?next=index.html" aria-label="Log in" data-tooltip="Account" data-icon="user"></a>
+          <button class="icon-btn has-count" type="button" data-open-cart aria-label="Shopping bag" data-tooltip="Shopping bag" data-icon="bag">
             <span class="count" id="cart-count" hidden></span>
           </button>
         </div>
@@ -46,6 +47,7 @@
     <main id="main">
       <!-- Product of the day -->
       <section class="hero" aria-labelledby="hero-title" aria-busy="true">
+        <span class="butterfly" aria-hidden="true">ʚɞ</span>
         <div class="container hero-grid" id="hero"></div>
       </section>
 
@@ -56,7 +58,10 @@
       <section class="section tint" aria-labelledby="categories-title">
         <div class="container">
           <div class="section-head">
-            <h2 class="section-title" id="categories-title">Shop by category</h2>
+            <div>
+              <span class="eyebrow">Find your favorite</span>
+              <h2 class="section-title" id="categories-title">Made for little moments</h2>
+            </div>
           </div>
           <div class="categories" id="categories" aria-busy="true"></div>
         </div>
@@ -66,8 +71,11 @@
       <section class="section" aria-labelledby="best-title">
         <div class="container">
           <div class="section-head">
-            <h2 class="section-title" id="best-title">Best sellers</h2>
-            <a class="btn secondary" href="../catalog/catalog.html?sort=best">View all best sellers</a>
+            <div>
+              <span class="eyebrow">Loved by you</span>
+              <h2 class="section-title" id="best-title">Best sellers</h2>
+            </div>
+            <a class="btn secondary" href="catalog/catalog.html?sort=best">View all best sellers</a>
           </div>
           <div class="product-grid" id="best-sellers" aria-busy="true"></div>
         </div>
@@ -77,8 +85,11 @@
       <section class="section tint" aria-labelledby="new-title">
         <div class="container">
           <div class="section-head">
-            <h2 class="section-title" id="new-title">New arrivals</h2>
-            <a class="btn secondary" href="../catalog/catalog.html">View all new arrivals</a>
+            <div>
+              <span class="eyebrow">Fresh from our hands</span>
+              <h2 class="section-title" id="new-title">New arrivals</h2>
+            </div>
+            <a class="btn secondary" href="catalog/catalog.html">View all new arrivals</a>
           </div>
           <div class="product-grid" id="new-arrivals" aria-busy="true"></div>
         </div>
@@ -99,7 +110,8 @@
           <div>
             <img
               class="footer-logo"
-              src="../assets/logo.png"
+              src="assets/minilikha-logo.png"
+              onerror="this.onerror=null;this.src='assets/logo.png';"
               alt="MiniLikha"
               id="footer-logo"
             />

@@ -6,11 +6,42 @@
     <meta name="description" content="Explore handmade MiniLikha pieces with gallery, options, and customer reviews." />
     <title>Product | MiniLikha</title>
     <link rel="icon" href="../assets/minilikha-logo.png" />
+    <link rel="stylesheet" href="../styles/figma-theme.css" />
     <link rel="stylesheet" href="../cart/cart.css" />
     <link rel="stylesheet" href="individual-product.css" />
   </head>
   <body>
-    <div id="site-header"></div>
+    <header class="site-header">
+      <nav class="nav container" aria-label="Main">
+        <a href="../index.html" class="brand" aria-label="Home">
+          <img class="logo" src="../assets/minilikha-logo.png" onerror="this.onerror=null;this.src='../assets/logo.png';" alt="MiniLikha" />
+        </a>
+        <div class="nav-links">
+          <a href="../index.html">Home</a>
+          <a href="../catalog/catalog.html">Products</a>
+          <a href="../about/about.html">Our Story</a>
+          <a href="../tracking/tracking.html">Order Tracking</a>
+        </div>
+        <div class="nav-actions">
+          <a class="icon-btn hide-mobile" href="../catalog/catalog.html#search" aria-label="Search" data-tooltip="Search">
+            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+          </a>
+          <a class="icon-btn has-count hide-mobile" href="../tracking/tracking.html" aria-label="Notifications" data-tooltip="Notifications">
+            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          </a>
+          <a class="icon-btn hide-mobile" href="../profile/profile.html?tab=wishlist" aria-label="Wishlist" data-tooltip="Wishlist">
+            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+          </a>
+          <a class="icon-btn hide-mobile" id="account-link" href="../profile/profile.html" aria-label="My account" data-tooltip="Account">
+            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          </a>
+          <button class="icon-btn has-count" type="button" onclick="window.openCart && window.openCart()" aria-label="Shopping bag" data-tooltip="Shopping bag">
+            <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l1 13H5L6 8Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
+            <span class="count" id="cart-count" hidden></span>
+          </button>
+        </div>
+      </nav>
+    </header>
 
     <main class="page">
       <div class="container">
@@ -115,7 +146,44 @@
       </div>
     </main>
 
-    <div id="site-footer"></div>
+    <footer class="footer">
+      <div class="container">
+        <div class="footer-grid">
+          <div>
+            <img class="footer-logo" src="../assets/minilikha-logo.png" onerror="this.onerror=null;this.src='../assets/logo.png';" alt="MiniLikha" />
+            <p class="muted">Handmade crochet accessories, plushies, and custom gifts crafted slowly in Bacolod City.</p>
+          </div>
+          <div>
+            <h4>Explore</h4>
+            <div class="footer-links">
+              <a href="../catalog/catalog.html">Shop all</a>
+              <a href="../profile/profile.html?tab=wishlist">Wishlist</a>
+              <a href="../tracking/tracking.html">My orders</a>
+              <a href="../tracking/tracking.html#track">Track order</a>
+            </div>
+          </div>
+          <div>
+            <h4>About</h4>
+            <div class="footer-links">
+              <a href="../about/about.html">Our story</a>
+              <a href="../about/about.html#contact">Contact us</a>
+            </div>
+          </div>
+          <div>
+            <h4>Account</h4>
+            <div class="footer-links">
+              <a href="../profile/profile.html">Profile settings</a>
+              <a href="../cart/cart.html">Shopping bag</a>
+            </div>
+          </div>
+        </div>
+        <div class="footer-bottom">
+          <span>© 2026 MiniLikha. Crafted in Bacolod with care.</span>
+        </div>
+      </div>
+    </footer>
+
+    <div class="toast-wrap" id="toasts" aria-live="polite"></div>
 
     <script type="module" src="../cart/cart.js"></script>
     <script type="module" src="individual-product.js"></script>

@@ -197,6 +197,7 @@ function mapSupabaseProducts(productRows, finishedRows) {
         price: Number(pick(row, "product_price", "price") ?? 0),
         salePrice: Number(pick(row, "sale_price", "salePrice") ?? 0) || null,
         stock,
+        customizable: Boolean(pick(row, "customizable", "is_customizable")),
         rating: pick(row, "rating", "average_rating"),
         variants,
         images,
@@ -231,7 +232,11 @@ function queryProductsFromList(all, { category = view.category, q = view.q, sort
 
   if (category) {
     const targetCat = category.toLowerCase();
-    filtered = filtered.filter((p) => String(p.category).toLowerCase() === targetCat);
+    if (targetCat === "__customizable__" || targetCat === "customizable") {
+      filtered = filtered.filter((p) => Boolean(p.customizable));
+    } else {
+      filtered = filtered.filter((p) => String(p.category).toLowerCase() === targetCat);
+    }
   }
 
   if (q) {
@@ -296,17 +301,20 @@ function renderSession() {
 }
 
 function updateTitle() {
-  const heading = view.category || "Shop all pieces";
+  const isCustom = view.category === "__customizable__" || view.category.toLowerCase() === "customizable";
+  const label = isCustom ? "Customizable" : view.category;
+  const heading = isCustom ? "Customizable pieces" : (label || "Shop all handmade pieces");
   $("#page-title").textContent = heading;
-  $("#crumb-current").textContent = view.category || "Shop";
-  document.title = store.name ? `${view.category || "Shop"} | ${store.name}` : (view.category || "Shop");
+  $("#crumb-current").textContent = label || "Shop";
+  document.title = store.name ? `${label || "Shop"} | ${store.name}` : (label || "Shop");
 }
 
 function productCard(p) {
   const badges = [
+    p.customizable ? '<span class="badge custom">Customizable</span>' : "",
     p.salePrice ? '<span class="badge sale">Sale</span>' : "",
-    p.stock > 0 && p.stock <= 5 ? '<span class="badge warning">Low stock</span>' : "",
-    p.stock < 1 ? '<span class="badge">Sold out</span>' : "",
+    !p.customizable && p.stock > 0 && p.stock <= 5 ? '<span class="badge warning">Low stock</span>' : "",
+    !p.customizable && p.stock < 1 ? '<span class="badge">Sold out</span>' : "",
   ].join("");
   return `<article class="product-card">
     <div class="product-media">
@@ -319,25 +327,34 @@ function productCard(p) {
       <h3><a href="${LINKS.product(p.id)}">${esc(p.name)}</a></h3>
       <p class="card-desc">${esc(p.description)}</p>
       <div class="price">${money(p.salePrice || p.price)}${p.salePrice ? `<del>${money(p.price)}</del>` : ""}</div>
-      <div class="card-actions"><button class="btn secondary" type="button" data-add="${esc(p.id)}" data-variant="${esc(p.variants[0] ?? "")}" ${p.stock < 1 ? "disabled" : ""}>${p.stock < 1 ? "Sold out" : "Add to bag"}</button></div>
+      <div class="card-actions">${
+        p.customizable
+          ? `<a class="btn secondary" href="${LINKS.product(p.id)}">Customize piece</a>`
+          : `<button class="btn secondary" type="button" data-add="${esc(p.id)}" data-variant="${esc(p.variants[0] ?? "")}" ${p.stock < 1 ? "disabled" : ""}>${p.stock < 1 ? "Sold out" : "Add to bag"}</button>`
+      }</div>
     </div>
   </article>`;
 }
 
 function renderCategories(names) {
   const uniqueNames = [...new Set(names.filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const all = ["", ...uniqueNames];
-  if (view.category && !uniqueNames.some((n) => n.toLowerCase() === view.category.toLowerCase())) {
-    all.push(view.category);
+  const select = $("#category-filter");
+  if (select) {
+    const options = [
+      { value: "", label: "All categories" },
+      { value: "__customizable__", label: "Customizable" },
+      ...uniqueNames.map((n) => ({ value: n, label: n })),
+    ];
+    select.innerHTML = options
+      .map((opt) => `<option value="${esc(opt.value)}">${esc(opt.label)}</option>`)
+      .join("");
+    select.value = view.category.toLowerCase() === "customizable" ? "__customizable__" : view.category;
   }
-  $("#filters").innerHTML = all
-    .map((name) => `<button class="chip" type="button" data-filter="${esc(name)}" aria-pressed="${name === view.category}">${name ? esc(name) : "All"}</button>`)
-    .join("");
 }
 
 function renderGrid() {
   const grid = $("#catalog");
-  grid.className = `product-grid ${view.layout === "list" ? "list" : ""}`;
+  grid.className = "product-grid";
   grid.innerHTML = view.items.length
     ? view.items.map(productCard).join("")
     : stateBox(
@@ -349,13 +366,6 @@ function renderGrid() {
   $("#result-count").textContent = plural(count);
   const hasMore = view.total != null ? view.items.length < view.total : false;
   $("#load-more").hidden = !hasMore;
-}
-
-function renderLayoutToggle() {
-  const isList = view.layout === "list";
-  $("#view-toggle").setAttribute("aria-pressed", isList);
-  $("#view-toggle-label").textContent = isList ? "Grid view" : "List view";
-  $("#view-toggle-icon").innerHTML = icon(isList ? "grid" : "list");
 }
 
 /* ------------------------------------------------------------------- loading */
@@ -439,7 +449,10 @@ function syncUrl() {
 function applyFilters() {
   syncUrl();
   updateTitle();
-  document.querySelectorAll("[data-filter]").forEach((chip) => chip.setAttribute("aria-pressed", chip.dataset.filter === view.category));
+  const currentVal = view.category.toLowerCase() === "customizable" ? "__customizable__" : view.category;
+  const select = $("#category-filter");
+  if (select) select.value = currentVal;
+  document.querySelectorAll("[data-filter]").forEach((chip) => chip.setAttribute("aria-pressed", chip.dataset.filter === currentVal));
   loadProducts();
 }
 
@@ -552,11 +565,7 @@ $("#toolbar").addEventListener("submit", (event) => { event.preventDefault(); cl
 $("#search").addEventListener("input", onSearchInput);
 $("#search").addEventListener("keydown", (event) => { if (event.key === "Escape") closeSuggestions(); });
 $("#sort").addEventListener("change", (event) => { view.sort = event.target.value; applyFilters(); });
-$("#view-toggle").addEventListener("click", () => {
-  view.layout = view.layout === "grid" ? "list" : "grid";
-  renderLayoutToggle();
-  $("#catalog").className = `product-grid ${view.layout === "list" ? "list" : ""}`;
-});
+$("#category-filter").addEventListener("change", (event) => { view.category = event.target.value; applyFilters(); });
 $("#load-more-btn").addEventListener("click", loadMoreProducts);
 
 /* ----------------------------------------------------------------------- init */
@@ -565,7 +574,6 @@ async function init() {
   document.querySelectorAll("[data-icon]").forEach((el) => el.insertAdjacentHTML("afterbegin", icon(el.dataset.icon)));
   $("#search").value = view.q;
   $("#sort").value = view.sort;
-  renderLayoutToggle();
   updateTitle();
   if (location.hash === "#search") $("#search").focus();
 
@@ -584,7 +592,6 @@ async function init() {
   renderStore();
   renderSession();
 
-  $("#filters").innerHTML = skeletons(5, "chip-skeleton");
   loadCategories();
   loadProducts();
 }

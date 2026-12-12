@@ -1,8 +1,7 @@
 /**
- * MiniLikha — Login / Create New Account page
- * Connected directly to Supabase `customer_management` table:
- *   customer_id, customer_name, customer_number, customer_email,
- *   customer_password, customer_address
+ * MiniLikha — Full-Page Login / Create New Account
+ * Connected directly to Supabase `customer_management` table.
+ * Includes Philippine-based cascading address dropdowns (Region -> Province -> City -> Barangay).
  */
 
 import { supabase } from "../supabaseClient.js";
@@ -12,7 +11,7 @@ const SESSION_KEY = "minilikha_customer_session";
 const params = new URLSearchParams(location.search);
 const nextParam = params.get("next") || "";
 const nextUrl =
-  /^[a-z0-9_-]+\/[a-z0-9_-]+\.html([?#][^:]*)?$/i.test(nextParam) &&
+  /^[a-z0-9_-]+(\/[a-z0-9_-]+)?\.html([?#][^:]*)?$/i.test(nextParam) &&
   !nextParam.startsWith("login/")
     ? `../${nextParam}`
     : "../profile/profile.html";
@@ -80,12 +79,192 @@ function saveCustomerSession(row) {
   return sessionObj;
 }
 
+/* ----------------------------------------------------- Philippine Address Data */
+
+const BACOLOD_BARANGAYS = [
+  "Alangilan", "Alijis", "Banago", "Bata", "Cabug", "Estefania", "Felisa",
+  "Granada", "Handumanan", "Mandalagan", "Mansilingan", "Montevista",
+  "Pahanocoy", "Punta Taytay", "Singcang-Airport", "Sum-ag", "Taculing",
+  "Tangub", "Villamonte", "Vista Alegre",
+  "Barangay 1", "Barangay 2", "Barangay 3", "Barangay 4", "Barangay 5",
+  "Barangay 6", "Barangay 7", "Barangay 8", "Barangay 9", "Barangay 10",
+  "Barangay 11", "Barangay 12", "Barangay 13", "Barangay 14", "Barangay 15",
+  "Barangay 16", "Barangay 17", "Barangay 18", "Barangay 19", "Barangay 20",
+  "Barangay 21", "Barangay 22", "Barangay 23", "Barangay 24", "Barangay 25",
+  "Barangay 26", "Barangay 27", "Barangay 28", "Barangay 29", "Barangay 30",
+  "Barangay 31", "Barangay 32", "Barangay 33", "Barangay 34", "Barangay 35",
+  "Barangay 36", "Barangay 37", "Barangay 38", "Barangay 39", "Barangay 40",
+  "Barangay 41",
+];
+
+// Built-in Philippine Regions -> Provinces -> Cities/Municipalities + Postal Codes (offline fallback + instant load)
+const PH_ADDRESS_FALLBACK = {
+  "Region VI (Western Visayas)": {
+    "Negros Occidental": {
+      "Bacolod City": { postal: "6100", barangays: BACOLOD_BARANGAYS },
+      "Talisay City": { postal: "6115", barangays: ["Zone 1", "Zone 2", "Zone 3", "Zone 4", "Zone 12", "Zone 15", "Bubog", "Cabatangan", "Concepcion", "Dos Hermanas", "Efigenio Lizares", "Matab-ang"] },
+      "Silay City": { postal: "6116", barangays: ["Bagtic", "Balaring", "Barangay I", "Barangay II", "Barangay III", "Barangay IV", "Barangay V", "E. Lopez", "Guinhalaran", "Hawaiian", "Mambulac", "Rizal"] },
+      "Bago City": { postal: "6101", barangays: ["Abuanan", "Alianza", "Atipuluan", "Bacong-Montilla", "Bagroy", "Balingasag", "Binubuhan", "Busay", "Calumangan", "Lag-asan", "Ma-ao", "Poblacion", "Sampinit", "Taloc"] },
+      "Murcia": { postal: "6129", barangays: ["Alegria", "Amayco", "Blumentritt", "Buenavista", "Caliban", "Canlandog", "Cansilayan", "Damsite", "Iglau-an", "Lopez Jaena", "Minoyan", "Poblacion"] },
+      "Kabankalan City": { postal: "6111", barangays: ["Bantayan", "Binicuil", "Camansi", "Camingawan", "Hilamonan", "Oringao", "Poblacion 1", "Poblacion 2", "Salong", "Tabugon"] },
+      "Cadiz City": { postal: "6121", barangays: ["Andres Bonifacio", "Banquerohan", "Burgos", "Cabahug", "Daga", "Luna", "Zone 1", "Zone 2", "Zone 3", "Zone 4"] },
+      "San Carlos City": { postal: "6127", barangays: ["Bagonbon", "Buluangan", "Codcod", "Ermita", "Guadalupe", "Nataban", "Palampas", "Poblacion I", "Poblacion II", "Prosperidad", "Punao", "Rizal"] },
+      "Victorias City": { postal: "6119", barangays: ["Barangay I", "Barangay II", "Barangay III", "Barangay IV", "Barangay V", "Barangay VI", "Barangay XIII", "Daan Banwa", "Estado"] },
+    },
+    "Iloilo": {
+      "Iloilo City": { postal: "5000", barangays: ["Arevalo", "City Proper", "Jaro", "La Paz", "Lapuz", "Mandurriao", "Molo"] },
+      "Oton": { postal: "5020", barangays: ["Abilay Norte", "Alegria", "Buray", "Cagbang", "Poblacion East", "Poblacion North", "Poblacion South", "Poblacion West"] },
+      "Pavia": { postal: "5001", barangays: ["Aganan", "Amparo", "Anilao", "Balabag", "Cabugao Norte", "Jibao-an", "Mali-ao", "Pagsanga-an", "Poblacion", "Ungka I", "Ungka II"] },
+    },
+    "Aklan": {
+      "Kalibo": { postal: "5600", barangays: ["Andagao", "Bachaw Norte", "Briones", "Buswang New", "Buswang Old", "Estancia", "Linabuan Norte", "Poblacion"] },
+      "Malay": { postal: "5608", barangays: ["Balabag (Boracay)", "Manoc-Manoc (Boracay)", "Yapak (Boracay)", "Caticlan", "Poblacion"] },
+    },
+    "Capiz": {
+      "Roxas City": { postal: "5800", barangays: ["Banica", "Baybay", "Culasi", "Dayao", "Lawa-an", "Poblacion I", "Poblacion II", "Tanque", "Tiza"] },
+    },
+    "Antique": {
+      "San Jose de Buenavista": { postal: "5700", barangays: ["Atabay", "Badiang", "Barangay 1", "Barangay 2", "Barangay 3", "Funda-Dalipe", "Madrangca", "San Pedro"] },
+    },
+    "Guimaras": {
+      "Jordan": { postal: "5045", barangays: ["Alaguisoc", "Balcon Melliza", "Bugnay", "Buluangan", "Espinosa", "Hoskyn", "Poblacion", "Rizal", "San Miguel"] },
+    },
+  },
+  "Region VII (Central Visayas)": {
+    "Cebu": {
+      "Cebu City": { postal: "6000", barangays: ["Apas", "Banilad", "Capitol Site", "Guadalupe", "Kamputhaw", "Kasambagan", "Lahug", "Mabolo", "Pardo", "Talamban"] },
+      "Mandaue City": { postal: "6014", barangays: ["Alang-alang", "Bakilid", "Banilad", "Cabancalan", "Centro", "Guizo", "Subangdaku", "Tipolo"] },
+      "Lapu-Lapu City": { postal: "6015", barangays: ["Agus", "Babag", "Bankal", "Basak", "Gun-ob", "Mactan", "Maribago", "Marigondon", "Pajac", "Poblacion", "Pusok"] },
+    },
+    "Negros Oriental": {
+      "Dumaguete City": { postal: "6200", barangays: ["Bagacay", "Bantayan", "Batinguel", "Calindagan", "Daro", "Piapi", "Poblacion 1", "Poblacion 2", "Poblacion 3", "Pulantubig"] },
+    },
+    "Bohol": {
+      "Tagbilaran City": { postal: "6300", barangays: ["Bool", "Booy", "Cabawan", "Cogon", "Dampas", "Dao", "Manga", "Mansasa", "Poblacion I", "Poblacion II", "Taloto", "Ubujan"] },
+    },
+  },
+  "NCR (Metro Manila)": {
+    "Metro Manila": {
+      "Quezon City": { postal: "1100", barangays: ["Bagumbayan", "Batasan Hills", "Commonwealth", "Cubao", "Diliman", "Kamuning", "Loyola Heights", "Novaliches Proper", "Project 6", "Teachers Village"] },
+      "Manila": { postal: "1000", barangays: ["Binondo", "Ermita", "Intramuros", "Malate", "Paco", "Pandacan", "Quiapo", "Sampaloc", "San Miguel", "Santa Cruz", "Tondo"] },
+      "Makati": { postal: "1200", barangays: ["Bangkal", "Bel-Air", "Guadalupe Nuevo", "Legazpi Village", "Magallanes", "Poblacion", "Salcedo Village", "San Antonio", "San Lorenzo", "Urdaneta"] },
+      "Taguig": { postal: "1630", barangays: ["Bagumbayan", "Bambang", "Fort Bonifacio (BGC)", "Lower Bicutan", "Pinagsama", "Signal Village", "Upper Bicutan", "Ususan", "Western Bicutan"] },
+      "Pasig": { postal: "1600", barangays: ["Bagong Ilog", "Caniogan", "Kapitolyo", "Manggahan", "Maybunga", "Oranbo", "Pinagbuhatan", "Rosario", "San Antonio", "Santolan", "Ugong"] },
+      "Pasay": { postal: "1300", barangays: ["Baclaran", "Malibay", "Mall of Asia Complex", "Newport", "San Isidro", "San Jose", "San Rafael", "Villamor"] },
+      "Parañaque": { postal: "1700", barangays: ["BF Homes", "Don Bosco", "La Huerta", "Marcelo Green", "Moonwalk", "San Antonio", "San Dionisio", "San Isidro", "Sucat", "Tambo"] },
+      "Mandaluyong": { postal: "1550", barangays: ["Addition Hills", "Barangka Drive", "Highway Hills", "Hulo", "Malamig", "Plainview", "Wack-Wack Greenhills"] },
+      "San Juan": { postal: "1500", barangays: ["Addition Hills", "Greenhills", "Kabayanan", "Little Baguio", "Maytunas", "Salapan", "West Crame"] },
+      "Las Piñas": { postal: "1740", barangays: ["Almanza Uno", "Almanza Dos", "BF International", "Pamplona Uno", "Pilar", "Pulang Lupa", "Talon Uno", "Talon Dos", "Zapote"] },
+      "Muntinlupa": { postal: "1770", barangays: ["Alabang", "Ayala Alabang", "Bayanan", "Buli", "Cupang", "Poblacion", "Putatan", "Sucat", "Tunasan"] },
+      "Marikina": { postal: "1800", barangays: ["Barangka", "Concepcion Uno", "Concepcion Dos", "Fortune", "Industrial Valley", "Marikina Heights", "Nangka", "Parang", "San Roque", "Santa Elena"] },
+      "Caloocan": { postal: "1400", barangays: ["Bagong Barrio", "Bagong Silang", "Camarin", "Grace Park East", "Grace Park West", "Maypajo", "Sangandaan"] },
+    },
+  },
+  "Region IV-A (CALABARZON)": {
+    "Cavite": {
+      "Bacoor": { postal: "4102", barangays: ["Aniban", "Bayanan", "Habay", "Mambog", "Molino I", "Molino II", "Molino III", "Molino IV", "Niog", "Panapaan", "Talaba", "Zapote"] },
+      "Imus": { postal: "4103", barangays: ["Alapan", "Anabu I", "Anabu II", "Bayan Luma", "Bucandala", "Carsadang Bago", "Malagasang", "Medicion", "Poblacion", "Tanzang Luma"] },
+      "Dasmariñas": { postal: "4114", barangays: ["Burol", "Langkaan", "Paliparan", "Sabang", "Salawag", "Salitran", "Sampaloc", "San Agustin", "Zone I", "Zone II"] },
+      "Tagaytay City": { postal: "4120", barangays: ["Asisan", "Kaybagal South", "Maharlika East", "Maharlika West", "Maitim 2nd East", "Mendez Crossing", "San Jose", "Silang Junction", "Sungay", "Tolentino"] },
+    },
+    "Laguna": {
+      "Santa Rosa": { postal: "4026", barangays: ["Balibago", "Dila", "Dita", "Don Jose", "Ibaba", "Labas", "Macabling", "Malitlit", "Market Area", "Pooc", "Pulong Santa Cruz", "Tagapo"] },
+      "Calamba": { postal: "4027", barangays: ["Banadero", "Banlic", "Bucal", "Canlubang", "Halang", "Lecheria", "Looc", "Parian", "Poblacion", "Real", "Turbina"] },
+      "Biñan": { postal: "4024", barangays: ["Biñan Poblacion", "Canlalay", "De La Paz", "Ganado", "Langkiwa", "Loma", "Malaban", "Mamplasan", "Platero", "San Antonio", "San Vicente", "Santo Tomas"] },
+    },
+    "Rizal": {
+      "Antipolo City": { postal: "1870", barangays: ["Beverly Hills", "Cupang", "Dalig", "Dela Paz", "Inarawan", "Mambugan", "Mayamot", "San Isidro", "San Jose", "San Luis", "San Roque", "Santa Cruz"] },
+      "Cainta": { postal: "1900", barangays: ["San Andres", "San Isidro", "San Juan", "San Roque", "Santa Rosa", "Santo Domingo", "Santo Niño"] },
+    },
+    "Batangas": {
+      "Batangas City": { postal: "4200", barangays: ["Alangilan", "Balagtas", "Bolbok", "Calicanto", "Cuta", "Kumintang Ibaba", "Kumintang Ilaya", "Pallocan", "Poblacion", "Santa Rita"] },
+      "Lipa City": { postal: "4217", barangays: ["Antipolo del Norte", "Balintawak", "Banaybanay", "Marawoy", "Mataas na Lupa", "Poblacion", "Sabang", "Tambo"] },
+    },
+  },
+  "Region III (Central Luzon)": {
+    "Bulacan": {
+      "Malolos": { postal: "3000", barangays: ["Anilao", "Atlag", "Bagna", "Bulihan", "Catmon", "Dakila", "Guinhawa", "Liang", "Lugam", "Mojon", "San Vicente", "Sumapang Matanda"] },
+      "San Jose del Monte": { postal: "3023", barangays: ["Bagong Buhay", "Citrus", "Dulong Bayan", "Francisco Homes", "Gaya-gaya", "Graceville", "Muzon", "Poblacion", "San Manuel", "Tungkong Mangga"] },
+    },
+    "Pampanga": {
+      "Angeles City": { postal: "2009", barangays: ["Anunas", "Balibago", "Cutcut", "Lourdes Sur", "Malabanias", "Pandan", "Pulung Maragul", "San Nicolas", "Santo Domingo", "Santo Rosario"] },
+      "San Fernando": { postal: "2000", barangays: ["Del Pilar", "Dolores", "Maimpis", "San Agustin", "San Isidro", "San Jose", "San Nicolas", "Santa Lucia", "Santo Rosario", "Sindalan"] },
+    },
+  },
+  "Region XI (Davao Region)": {
+    "Davao del Sur": {
+      "Davao City": { postal: "8000", barangays: ["Agdao", "Bajada", "Buhangin", "Calinan", "Lanang", "Ma-a", "Matina Crossing", "Mintal", "Obrero", "Poblacion", "Talomo", "Toril"] },
+    },
+  },
+  "Region X (Northern Mindanao)": {
+    "Misamis Oriental": {
+      "Cagayan de Oro City": { postal: "9000", barangays: ["Balulang", "Bulua", "Carmen", "Cugman", "Gusa", "Kauswagan", "Lapasan", "Lumbia", "Macasandig", "Nazareth", "Patag", "Poblacion"] },
+    },
+  },
+  "CAR (Cordillera Administrative Region)": {
+    "Benguet": {
+      "Baguio City": { postal: "2600", barangays: ["Aurora Hill", "Bakakeng", "Burnham-Legarda", "Camp 7", "Camp 8", "Engineers Hill", "Gibraltar", "Irisan", "Loakan", "Mines View", "Pacdal", "Session Road"] },
+    },
+  },
+};
+
+function setupPhilippineAddressDropdowns() {
+  const regionEl = $("#signup-region");
+  const provinceEl = $("#signup-province");
+  const cityEl = $("#signup-city");
+  const barangayEl = $("#signup-barangay");
+  const postalEl = $("#signup-postal");
+
+  if (!regionEl || !provinceEl || !cityEl || !barangayEl) return;
+
+  const setOptions = (el, items, selected = "") => {
+    el.innerHTML = items
+      .map((item) => `<option value="${esc(item)}" ${item === selected ? "selected" : ""}>${esc(item)}</option>`)
+      .join("");
+  };
+
+  const regions = Object.keys(PH_ADDRESS_FALLBACK);
+  setOptions(regionEl, regions, "Region VI (Western Visayas)");
+
+  const populateProvinces = (preferredProvince = "") => {
+    const provObj = PH_ADDRESS_FALLBACK[regionEl.value] || {};
+    const provinces = Object.keys(provObj);
+    const chosen = provinces.includes(preferredProvince) ? preferredProvince : provinces[0] || "";
+    setOptions(provinceEl, provinces, chosen);
+    populateCities(chosen === "Negros Occidental" ? "Bacolod City" : "");
+  };
+
+  const populateCities = (preferredCity = "") => {
+    const cityObj = PH_ADDRESS_FALLBACK[regionEl.value]?.[provinceEl.value] || {};
+    const cities = Object.keys(cityObj);
+    const chosen = cities.includes(preferredCity) ? preferredCity : cities[0] || "";
+    setOptions(cityEl, cities, chosen);
+    populateBarangays();
+  };
+
+  const populateBarangays = () => {
+    const cityData = PH_ADDRESS_FALLBACK[regionEl.value]?.[provinceEl.value]?.[cityEl.value];
+    const barangays = cityData?.barangays || ["Poblacion"];
+    setOptions(barangayEl, barangays, barangays[0]);
+    if (postalEl && cityData?.postal) {
+      postalEl.value = cityData.postal;
+    }
+  };
+
+  regionEl.addEventListener("change", () => populateProvinces());
+  provinceEl.addEventListener("change", () => populateCities());
+  cityEl.addEventListener("change", () => populateBarangays());
+
+  populateProvinces("Negros Occidental");
+}
+
 function formatAddress(values) {
   const base = [
     String(values.street || "").trim(),
-    String(values.barangay || "").trim(),
+    values.barangay ? `Brgy. ${String(values.barangay).trim()}` : "",
     String(values.city || "").trim(),
     String(values.province || "").trim(),
+    String(values.region || "").trim(),
     String(values.postal || "").trim(),
   ]
     .filter(Boolean)
@@ -109,7 +288,7 @@ const loginFields = `
     <div class="auth-input-wrap">
       ${icon("lock", 17)}
       <input id="password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password" />
-      <button class="auth-password-toggle" type="button" data-show-password aria-label="Show password">${icon("eye", 18)}</button>
+      <button class="auth-password-toggle" type="button" data-show-password="password" aria-label="Show password">${icon("eye", 18)}</button>
     </div>
   </div>
   <div class="auth-recovery">
@@ -118,57 +297,92 @@ const loginFields = `
   </div>`;
 
 const signupFields = `
-  <div class="form-grid">
-    <div class="field full">
-      <label for="signup-name">Full name</label>
-      <input id="signup-name" name="name" required autocomplete="name" placeholder="Juan Dela Cruz" />
+  <section class="form-section">
+    <div class="form-section-head">
+      <h3>1. Personal information</h3>
+      <small>For order updates</small>
     </div>
-    <div class="field">
-      <label for="signup-phone">Phone number</label>
-      <input id="signup-phone" name="phone" required inputmode="tel" placeholder="09XX XXX XXXX" />
+    <div class="form-grid">
+      <div class="field full">
+        <label for="signup-name">Full name</label>
+        <input id="signup-name" name="name" required autocomplete="name" placeholder="Juan Dela Cruz" />
+      </div>
+      <div class="field">
+        <label for="signup-email">Email address</label>
+        <input id="signup-email" name="email" required type="email" autocomplete="email" placeholder="you@example.com" />
+      </div>
+      <div class="field">
+        <label for="signup-phone">Mobile number</label>
+        <input id="signup-phone" name="phone" required inputmode="tel" placeholder="09XX XXX XXXX" />
+      </div>
     </div>
-    <div class="field">
-      <label for="signup-email">Email</label>
-      <input id="signup-email" name="email" required type="email" autocomplete="email" placeholder="you@example.com" />
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-head">
+      <h3>2. Account security</h3>
+      <small>Min. 8 characters</small>
     </div>
-    <div class="field">
-      <label for="signup-password">Password</label>
-      <input id="signup-password" name="password" required type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" />
+    <div class="form-grid">
+      <div class="field">
+        <label for="signup-password">Password</label>
+        <div class="auth-input-wrap">
+          <input id="signup-password" name="password" required type="password" minlength="8" autocomplete="new-password" placeholder="Create password" />
+          <button class="auth-password-toggle" type="button" data-show-password="password" aria-label="Show password">${icon("eye", 17)}</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="signup-confirm">Confirm password</label>
+        <div class="auth-input-wrap">
+          <input id="signup-confirm" name="confirm" required type="password" autocomplete="new-password" placeholder="Re-enter password" />
+          <button class="auth-password-toggle" type="button" data-show-password="confirm" aria-label="Show confirm password">${icon("eye", 17)}</button>
+        </div>
+      </div>
     </div>
-    <div class="field">
-      <label for="signup-confirm">Confirm password</label>
-      <input id="signup-confirm" name="confirm" required type="password" autocomplete="new-password" placeholder="Re-enter password" />
+  </section>
+
+  <section class="form-section">
+    <div class="form-section-head">
+      <h3>3. Delivery address</h3>
+      <small>Philippines</small>
     </div>
-    <div class="field full">
-      <label for="signup-street">Street address</label>
-      <input id="signup-street" name="street" required placeholder="House/Unit, Street" />
+    <div class="form-grid">
+      <div class="field">
+        <label for="signup-region">Region</label>
+        <select id="signup-region" name="region" required></select>
+      </div>
+      <div class="field">
+        <label for="signup-province">Province</label>
+        <select id="signup-province" name="province" required></select>
+      </div>
+      <div class="field">
+        <label for="signup-city">City / Municipality</label>
+        <select id="signup-city" name="city" required></select>
+      </div>
+      <div class="field">
+        <label for="signup-barangay">Barangay</label>
+        <select id="signup-barangay" name="barangay" required></select>
+      </div>
+      <div class="field full">
+        <label for="signup-street">House / Unit No., Street, Subdivision</label>
+        <input id="signup-street" name="street" required placeholder="e.g. Blk 4 Lot 12, Lacson Street" />
+      </div>
+      <div class="field">
+        <label for="signup-postal">Postal code</label>
+        <input id="signup-postal" name="postal" value="6100" required inputmode="numeric" />
+      </div>
+      <div class="field">
+        <label for="signup-notes">Landmark / Delivery notes</label>
+        <input id="signup-notes" name="notes" placeholder="Optional landmark" />
+      </div>
     </div>
-    <div class="field">
-      <label for="signup-barangay">Barangay</label>
-      <input id="signup-barangay" name="barangay" required />
-    </div>
-    <div class="field">
-      <label for="signup-city">City</label>
-      <input id="signup-city" name="city" value="Bacolod City" required />
-    </div>
-    <div class="field">
-      <label for="signup-province">Province</label>
-      <input id="signup-province" name="province" value="Negros Occidental" required />
-    </div>
-    <div class="field">
-      <label for="signup-postal">Postal code</label>
-      <input id="signup-postal" name="postal" value="6100" required inputmode="numeric" />
-    </div>
-    <div class="field full">
-      <label for="signup-notes">Landmark or notes</label>
-      <input id="signup-notes" name="notes" placeholder="Optional delivery landmark" />
-    </div>
-    <div class="field full">
-      <label class="checkbox-label">
-        <input name="terms" type="checkbox" required />
-        I agree to the Terms and Privacy Policy.
-      </label>
-    </div>
+  </section>
+
+  <div class="field">
+    <label class="checkbox-label">
+      <input name="terms" type="checkbox" required />
+      I agree to the MiniLikha Terms and Privacy Policy.
+    </label>
   </div>`;
 
 function formHtml() {
@@ -185,7 +399,7 @@ function render() {
   $("#app").innerHTML = `<main class="login-page">
     <section class="auth-dialog" aria-label="Log in to MiniLikha">
       <aside class="auth-story">
-        <a href="../home/home.html">
+        <a href="../index.html">
           <img class="auth-story-logo" src="../assets/minilikha-logo.png" onerror="this.onerror=null;this.src='../assets/logo.png';" alt="MiniLikha" />
         </a>
         <span class="auth-brand-tag">Handmade in Bacolod</span>
@@ -196,18 +410,22 @@ function render() {
         <img class="auth-story-image" src="../assets/login-studio.png" alt="MiniLikha handmade studio collection" />
         <p class="auth-assurance">${icon("shield", 17)} Secure sign-in · Saved orders · Live tracking</p>
       </aside>
-      <div class="auth-region">
-        <a class="back-link login-back" href="../home/home.html">← Back to store</a>
-        <div class="auth-welcome">
-          <span class="auth-lock">${icon("lock", 24)}</span>
-          <h2 id="welcome-title"></h2>
-          <p id="welcome-subtitle"></p>
+      <div class="auth-region" id="auth-region">
+        <div class="auth-region-inner">
+          <div class="auth-top-bar">
+            <span class="auth-lock">${icon("lock", 22)}</span>
+            <a class="back-link" href="../index.html">← Back to store</a>
+          </div>
+          <div class="auth-welcome">
+            <h2 id="welcome-title"></h2>
+            <p id="welcome-subtitle"></p>
+          </div>
+          <div class="tabs" role="tablist">
+            <button class="tab" type="button" data-auth-tab="login" role="tab">Log in</button>
+            <button class="tab" type="button" data-auth-tab="signup" role="tab">Create account</button>
+          </div>
+          <form id="auth-form" class="auth-form"></form>
         </div>
-        <div class="tabs" role="tablist">
-          <button class="tab" type="button" data-auth-tab="login" role="tab">Log in</button>
-          <button class="tab" type="button" data-auth-tab="signup" role="tab">Create account</button>
-        </div>
-        <form id="auth-form" class="auth-form"></form>
       </div>
     </section>
   </main>`;
@@ -219,6 +437,7 @@ function render() {
 
 function setMode(next) {
   mode = next;
+  $("#auth-region")?.classList.toggle("is-signup", mode === "signup");
   document.querySelectorAll("[data-auth-tab]").forEach((t) => {
     const on = t.dataset.authTab === mode;
     t.classList.toggle("active", on);
@@ -230,6 +449,9 @@ function setMode(next) {
       ? "Join MiniLikha and keep everything you love in one place."
       : "Sign in to continue your MiniLikha journey.";
   $("#auth-form").innerHTML = formHtml();
+  if (mode === "signup") {
+    setupPhilippineAddressDropdowns();
+  }
 }
 
 const formEl = () => $("#auth-form");
@@ -262,9 +484,11 @@ function onClick(event) {
 
   if (event.target.closest("[data-forgot]")) return renderForgotFlow();
 
-  if (event.target.closest("[data-show-password]")) {
-    const password = formEl()?.querySelector('input[name="password"]');
-    if (password) password.type = password.type === "password" ? "text" : "password";
+  const toggleBtn = event.target.closest("[data-show-password]");
+  if (toggleBtn) {
+    const fieldName = toggleBtn.dataset.showPassword || "password";
+    const input = formEl()?.querySelector(`input[name="${fieldName}"]`);
+    if (input) input.type = input.type === "password" ? "text" : "password";
   }
 }
 
@@ -312,7 +536,6 @@ async function onSubmit(event) {
 
     setSubmitting(true, "Creating account...");
     try {
-      // Check if email already exists in customer_management
       const { data: existing, error: checkErr } = await supabase
         .from("customer_management")
         .select("customer_id")
@@ -340,12 +563,8 @@ async function onSubmit(event) {
         total_spent: 0,
       };
 
-      const defaultForColumn = (colName, attemptType = "default") => {
+      const defaultForColumn = (colName) => {
         const c = String(colName || "").toLowerCase();
-        if (attemptType === "date") return new Date().toISOString().slice(0, 10);
-        if (attemptType === "timestamp") return new Date().toISOString();
-        if (attemptType === "empty") return "";
-        if (attemptType === "zero") return 0;
         if (/total|count|qty|quantity|spent|amount|price|balance|points|orders/.test(c)) return 0;
         if (/date|time|at$|last_order/.test(c)) return new Date().toISOString().slice(0, 10);
         if (/status/.test(c)) return "Active";
@@ -373,15 +592,12 @@ async function onSubmit(event) {
         insertErr = res.error;
         const msg = String(insertErr.message || "");
 
-        // If another column has a NOT NULL constraint, populate a safe default and retry
         const notNullMatch = msg.match(/null value in column "([^"]+)"/i);
         if (notNullMatch) {
-          const col = notNullMatch[1];
-          payload[col] = defaultForColumn(col);
+          payload[notNullMatch[1]] = defaultForColumn(notNullMatch[1]);
           continue;
         }
 
-        // If a default type didn't match column type (e.g. text vs timestamp vs integer), adjust and retry
         const typeMatch = msg.match(/invalid input syntax for type (\w+).*?column "([^"]+)"/i);
         if (typeMatch) {
           const [, pgType, col] = typeMatch;

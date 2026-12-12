@@ -147,6 +147,8 @@ function mapSupabaseProducts(productRows, finishedRows) {
 
       const fallbackVariants = parseList(pick(row, "product_variations", "variants"));
       const variants = variantsByProduct.get(pid)?.length ? variantsByProduct.get(pid) : fallbackVariants;
+      const customizable = Boolean(pick(row, "customizable", "is_customizable"));
+      const customParts = fallbackVariants.length ? fallbackVariants : variants;
       const stock = stockByProduct.has(pid)
         ? stockByProduct.get(pid)
         : Number(pick(row, "stock", "quantity") ?? 0);
@@ -161,12 +163,98 @@ function mapSupabaseProducts(productRows, finishedRows) {
         price: Number(pick(row, "product_price", "price") ?? 0),
         salePrice: Number(pick(row, "sale_price", "salePrice") ?? 0) || null,
         stock,
+        customizable,
+        customParts: customParts.length ? customParts : ["Color"],
         rating: Number(pick(row, "rating", "average_rating") ?? 5),
         reviews: Number(pick(row, "reviews_count", "reviews") ?? 0),
         variants: variants.length ? variants : ["Default"],
         images: images.length ? images : ["../assets/minilikha-logo.png"],
       };
     });
+}
+
+const COLOR_SWATCHES = {
+  pink: "#f28cb1",
+  "pastel pink": "#f9c6d8",
+  red: "#d93644",
+  orange: "#f28c38",
+  yellow: "#f6d155",
+  green: "#3e9b5c",
+  "lime green": "#8bc34a",
+  blue: "#3b7dd8",
+  "light blue": "#8ac6f2",
+  "sky blue": "#7ec8e3",
+  "royal blue": "#2952b3",
+  purple: "#8e62c7",
+  brown: "#8b5a3c",
+  "dark brown": "#5c3a21",
+  "light brown": "#c49a6c",
+  beige: "#e5d3b3",
+  cream: "#f6eedc",
+  kraft: "#c7a17a",
+  black: "#262224",
+  white: "#ffffff",
+  grey: "#9a9ea4",
+  gray: "#9a9ea4",
+  silver: "#c0c5ce",
+  gold: "#d4af37",
+};
+
+const DEFAULT_YARN_COLORS = [
+  "Pink",
+  "Pastel Pink",
+  "Red",
+  "Orange",
+  "Yellow",
+  "Green",
+  "Light Blue",
+  "Blue",
+  "Purple",
+  "White",
+  "Cream",
+  "Brown",
+  "Black",
+  "Grey",
+];
+
+function swatchColor(name) {
+  return COLOR_SWATCHES[String(name || "").trim().toLowerCase()] || "#e88fac";
+}
+
+function isTextCustomPart(partLabel) {
+  return /\b(name|text|initial|initials|letter|letters|message|word|inscription)\b/i.test(String(partLabel || ""));
+}
+
+async function fetchAvailableYarns() {
+  try {
+    const { data, error } = await supabase
+      .from("raw_materials")
+      .select("id, material_name, material_category, material_variation, variation_quantity, status")
+      .ilike("material_category", "%yarn%")
+      .order("id", { ascending: true });
+
+    if (error || !Array.isArray(data) || !data.length) {
+      return [{ name: "Milk Cotton Yarn", colors: DEFAULT_YARN_COLORS }];
+    }
+
+    const yarns = data
+      .filter((row) => !String(row.status || "In Stock").toLowerCase().includes("out"))
+      .map((row) => {
+        const colors = parseList(row.material_variation).filter(
+          (c) => c && c.toLowerCase() !== "no color"
+        );
+        return {
+          id: row.id,
+          name: String(row.material_name || "Yarn").trim(),
+          colors: colors.length ? colors : DEFAULT_YARN_COLORS,
+        };
+      })
+      .filter((y) => y.name);
+
+    return yarns.length ? yarns : [{ name: "Milk Cotton Yarn", colors: DEFAULT_YARN_COLORS }];
+  } catch {
+    return [{ name: "Milk Cotton Yarn", colors: DEFAULT_YARN_COLORS }];
+  }
 }
 
 async function fetchProducts() {
@@ -183,7 +271,7 @@ async function fetchProducts() {
 }
 
 function addItemToCart(product, qty, variant) {
-  if (!product || product.stock < 1) {
+  if (!product || (!product.customizable && product.stock < 1)) {
     return { ok: false, message: "This piece is currently sold out." };
   }
   const cart = readStorage(STORAGE_KEYS.cart, []);
@@ -192,8 +280,23 @@ function addItemToCart(product, qty, variant) {
     (item) => String(item.productId) === String(product.id) && (item.variant || "Default") === cleanVariant
   );
   if (existing) existing.qty = (Number(existing.qty) || 1) + qty;
-  else cart.push({ productId: product.id, name: product.name, price: product.salePrice || product.price, variant: cleanVariant, qty });
+  else {
+    cart.push({
+      productId: product.id,
+      name: product.name,
+      price: product.salePrice || product.price,
+      variant: cleanVariant,
+      customizable: Boolean(product.customizable),
+      qty,
+    });
+  }
   writeStorage(STORAGE_KEYS.cart, cart);
+  const badge = $("#cart-count");
+  if (badge) {
+    const totalCount = cart.reduce((s, i) => s + (Number(i.qty) || 1), 0);
+    badge.textContent = totalCount;
+    badge.hidden = !totalCount;
+  }
   return { ok: true, message: `${product.name} (${cleanVariant}) × ${qty}` };
 }
 
@@ -259,8 +362,13 @@ async function init() {
   $("#product-description").textContent = product.description;
 
   const stockBadge = $("#product-stock");
-  stockBadge.textContent = product.stock ? `${product.stock} in stock` : "Sold out";
-  stockBadge.className = `badge ${product.stock ? (product.stock <= 5 ? "warning" : "success") : ""}`;
+  if (product.customizable) {
+    stockBadge.textContent = product.stock > 0 ? `Customizable · ${product.stock} ready` : "Customizable · Made to order";
+    stockBadge.className = "badge custom";
+  } else {
+    stockBadge.textContent = product.stock ? `${product.stock} in stock` : "Sold out";
+    stockBadge.className = `badge ${product.stock ? (product.stock <= 5 ? "warning" : "success") : ""}`;
+  }
 
   // Gallery setup
   let imageIndex = 0;
@@ -322,27 +430,226 @@ async function init() {
     });
   });
 
-  // Variant options
+  // Variant options OR dynamic Customization Builder for customizable products
+  const optionRow = $(".option-row");
   const optionsEl = $("#product-options");
-  optionsEl.innerHTML = product.variants
-    .map(
-      (variant, index) =>
-        `<button type="button" class="option ${index === 0 ? "active" : ""}" data-option="${escapeHtml(variant)}">${escapeHtml(variant)}</button>`
-    )
-    .join("");
+  let getSelectedVariant = () => selectedVariant;
+  let validateSelection = () => ({ ok: true });
 
-  optionsEl.addEventListener("click", (event) => {
-    const btn = event.target.closest("[data-option]");
-    if (!btn) return;
-    selectedVariant = btn.dataset.option;
-    optionsEl.querySelectorAll("[data-option]").forEach((opt) => opt.classList.toggle("active", opt === btn));
-  });
+  if (product.customizable) {
+    const yarns = await fetchAvailableYarns();
+    const parts = product.customParts;
+    let selectedYarn = yarns[0];
+    const customColors = {};
+    const customTexts = {};
+    let customNote = "";
+
+    const defaultColorForPart = (part, colors) => {
+      if (/stem|leaf|leaves/i.test(part)) {
+        return colors.find((c) => /^green$/i.test(c)) || colors.find((c) => /green/i.test(c)) || colors[0];
+      }
+      return colors[0];
+    };
+
+    const syncPartColorsWithYarn = () => {
+      const colors = selectedYarn.colors;
+      parts.forEach((part) => {
+        if (!customColors[part] || !colors.includes(customColors[part])) {
+          customColors[part] = defaultColorForPart(part, colors);
+        }
+        if (isTextCustomPart(part) && customTexts[part] === undefined) {
+          customTexts[part] = "";
+        }
+      });
+    };
+
+    syncPartColorsWithYarn();
+
+    const formatCustomSummary = () => {
+      const entries = [`Yarn: ${selectedYarn.name}`];
+      parts.forEach((part) => {
+        if (isTextCustomPart(part)) {
+          const txt = String(customTexts[part] || "").trim();
+          entries.push(`${part}: "${txt || "(not set)"}" (${customColors[part]})`);
+        } else {
+          entries.push(`${part}: ${customColors[part]}`);
+        }
+      });
+      if (customNote.trim()) entries.push(`Note: ${customNote.trim()}`);
+      return entries.join(" | ");
+    };
+
+    const renderCustomizer = () => {
+      const colors = selectedYarn.colors;
+      const colorOptionsHtml = (selectedColor) =>
+        colors
+          .map(
+            (color) =>
+              `<option value="${escapeHtml(color)}" ${color === selectedColor ? "selected" : ""}>${escapeHtml(color)}</option>`
+          )
+          .join("");
+
+      optionRow.innerHTML = `<div class="customizer-panel" id="customizer-panel">
+        <div class="customizer-head">
+          <h3>Customize by parts</h3>
+          <span class="badge custom">Made to order</span>
+        </div>
+
+        <!-- Yarn Type Dropdown -->
+        <div class="custom-field">
+          <label for="custom-yarn-select">Yarn type</label>
+          <div class="custom-select-wrap">
+            <select id="custom-yarn-select" class="custom-select" aria-label="Choose yarn type">
+              ${yarns
+                .map(
+                  (yarn, idx) =>
+                    `<option value="${idx}" ${yarn.name === selectedYarn.name ? "selected" : ""}>${escapeHtml(yarn.name)} (${yarn.colors.length} colors)</option>`
+                )
+                .join("")}
+            </select>
+          </div>
+        </div>
+
+        <!-- Part-by-Part Dropdowns -->
+        <div class="custom-parts-grid">
+          ${parts
+            .map((part, idx) => {
+              const safePart = escapeHtml(part);
+              const currentColor = customColors[part];
+              const isText = isTextCustomPart(part);
+
+              if (isText) {
+                return `<div class="custom-field full">
+                  <label for="custom-text-${idx}">
+                    <span>${safePart}</span>
+                    <span class="muted" style="font-weight:500">Required</span>
+                  </label>
+                  <div class="custom-text-row">
+                    <input
+                      type="text"
+                      id="custom-text-${idx}"
+                      class="custom-input"
+                      data-custom-text="${safePart}"
+                      value="${escapeHtml(customTexts[part] || "")}"
+                      placeholder="Enter custom ${safePart.toLowerCase()}..."
+                      maxlength="32"
+                    />
+                    <div class="custom-select-wrap">
+                      <span class="swatch-dot" data-dot-for="${safePart}" style="background:${swatchColor(currentColor)}"></span>
+                      <select class="custom-select" data-custom-part="${safePart}" aria-label="${safePart} yarn color">
+                        ${colorOptionsHtml(currentColor)}
+                      </select>
+                    </div>
+                  </div>
+                </div>`;
+              }
+
+              return `<div class="custom-field">
+                <label for="custom-part-${idx}">${safePart}</label>
+                <div class="custom-select-wrap">
+                  <span class="swatch-dot" data-dot-for="${safePart}" style="background:${swatchColor(currentColor)}"></span>
+                  <select id="custom-part-${idx}" class="custom-select" data-custom-part="${safePart}">
+                    ${colorOptionsHtml(currentColor)}
+                  </select>
+                </div>
+              </div>`;
+            })
+            .join("")}
+        </div>
+
+        <!-- Optional Extra Note -->
+        <div class="custom-field">
+          <label for="custom-extra-note">
+            <span>Additional note</span>
+            <span class="muted" style="font-weight:500">Optional</span>
+          </label>
+          <input
+            type="text"
+            id="custom-extra-note"
+            class="custom-input"
+            value="${escapeHtml(customNote)}"
+            placeholder="e.g., preferred animal, wrapper color, ribbon accent..."
+            maxlength="120"
+          />
+        </div>
+
+        <div class="custom-summary">
+          <strong>Your Custom Selection</strong>
+          <span id="custom-summary-text">${escapeHtml(formatCustomSummary())}</span>
+        </div>
+      </div>`;
+
+      const panel = $("#customizer-panel");
+
+      panel.addEventListener("change", (event) => {
+        if (event.target.id === "custom-yarn-select") {
+          selectedYarn = yarns[Number(event.target.value)] || yarns[0];
+          syncPartColorsWithYarn();
+          renderCustomizer();
+          return;
+        }
+
+        const partSelect = event.target.closest("[data-custom-part]");
+        if (partSelect) {
+          const part = partSelect.dataset.customPart;
+          const color = partSelect.value;
+          customColors[part] = color;
+          const dot = panel.querySelector(`[data-dot-for="${CSS.escape(part)}"]`);
+          if (dot) dot.style.background = swatchColor(color);
+          const summaryEl = $("#custom-summary-text");
+          if (summaryEl) summaryEl.textContent = formatCustomSummary();
+        }
+      });
+
+      panel.addEventListener("input", (event) => {
+        const textInput = event.target.closest("[data-custom-text]");
+        if (textInput) {
+          customTexts[textInput.dataset.customText] = textInput.value;
+          const summaryEl = $("#custom-summary-text");
+          if (summaryEl) summaryEl.textContent = formatCustomSummary();
+          return;
+        }
+        if (event.target.id === "custom-extra-note") {
+          customNote = event.target.value;
+          const summaryEl = $("#custom-summary-text");
+          if (summaryEl) summaryEl.textContent = formatCustomSummary();
+        }
+      });
+    };
+
+    renderCustomizer();
+
+    validateSelection = () => {
+      for (const part of parts) {
+        if (isTextCustomPart(part) && !String(customTexts[part] || "").trim()) {
+          return { ok: false, message: `Please enter your custom ${part} before adding to bag.` };
+        }
+      }
+      return { ok: true };
+    };
+
+    getSelectedVariant = () => formatCustomSummary();
+  } else {
+    optionsEl.innerHTML = product.variants
+      .map(
+        (variant, index) =>
+          `<button type="button" class="option ${index === 0 ? "active" : ""}" data-option="${escapeHtml(variant)}">${escapeHtml(variant)}</button>`
+      )
+      .join("");
+
+    optionsEl.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-option]");
+      if (!btn) return;
+      selectedVariant = btn.dataset.option;
+      optionsEl.querySelectorAll("[data-option]").forEach((opt) => opt.classList.toggle("active", opt === btn));
+    });
+  }
 
   // Quantity controls
   const qtyEl = $("#product-qty");
   document.querySelectorAll("[data-product-qty]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const maxStock = Math.max(1, product.stock);
+      const maxStock = product.customizable ? Math.max(10, product.stock) : Math.max(1, product.stock);
       qty = Math.max(1, Math.min(maxStock, qty + Number(btn.dataset.productQty)));
       qtyEl.textContent = qty;
     });
@@ -351,21 +658,31 @@ async function init() {
   // Purchase & Wishlist buttons
   const addBtn = $("#add-to-bag-btn");
   const buyBtn = $("#buy-now-btn");
-  if (product.stock < 1) {
+  if (!product.customizable && product.stock < 1) {
     addBtn.disabled = true;
     buyBtn.disabled = true;
   }
 
   addBtn?.addEventListener("click", () => {
-    const result = addItemToCart(product, qty, selectedVariant);
+    const check = validateSelection();
+    if (!check.ok) {
+      toast("Complete customization", check.message);
+      return;
+    }
+    const result = addItemToCart(product, qty, getSelectedVariant());
     toast(result.ok ? "Added to your bag" : "Unavailable", result.message);
-    if (result.ok && window.MiniLikhaCartPopup?.open) {
-      window.MiniLikhaCartPopup.open();
+    if (result.ok && typeof window.openCart === "function") {
+      window.openCart();
     }
   });
 
   buyBtn?.addEventListener("click", () => {
-    const result = addItemToCart(product, qty, selectedVariant);
+    const check = validateSelection();
+    if (!check.ok) {
+      toast("Complete customization", check.message);
+      return;
+    }
+    const result = addItemToCart(product, qty, getSelectedVariant());
     if (!result.ok) {
       toast("Unavailable", result.message);
       return;

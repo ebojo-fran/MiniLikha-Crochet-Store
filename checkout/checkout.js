@@ -153,6 +153,7 @@ async function loadCheckoutData() {
       price: Number(row.product_price ?? row.price ?? 0),
       salePrice: Number(row.sale_price ?? 0) || null,
       image: row.product_image || varImageMap.get(pid) || "../assets/logo.png",
+      customizable: Boolean(row.customizable),
       stock: stockMap.has(pid) ? stockMap.get(pid) : Number(row.stock ?? 99),
     });
   }
@@ -399,7 +400,7 @@ async function handlePlaceOrder(event) {
   }
 
   for (const item of cartItems) {
-    if (item.product.stock < item.qty) {
+    if (!item.product.customizable && item.product.stock < item.qty) {
       errorEl.textContent = `${item.product.name} only has ${item.product.stock} left in stock.`;
       return;
     }
