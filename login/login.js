@@ -632,63 +632,332 @@ async function onSubmit(event) {
   }
 }
 
+function normalizePhPhone(raw) {
+  const digits = String(raw || "").replace(/[^\d+]/g, "");
+  if (digits.startsWith("+")) return digits;
+  if (digits.startsWith("09") && digits.length === 11) return `+63${digits.slice(1)}`;
+  if (digits.startsWith("639") && digits.length === 12) return `+${digits}`;
+  if (digits.startsWith("9") && digits.length === 10) return `+63${digits}`;
+  return digits;
+}
+
 function renderForgotFlow() {
-  formEl().innerHTML = `
-    <div class="field">
-      <label for="reset-email">Email address</label>
-      <input id="reset-email" name="email" type="email" required placeholder="you@example.com" />
-    </div>
-    <div class="field">
-      <label for="reset-password">New password</label>
-      <input id="reset-password" name="newPassword" type="password" minlength="8" required placeholder="At least 8 characters" />
-    </div>
-    <p id="auth-error" class="error-text" role="alert"></p>
-    <div id="auth-notice"></div>
-    <button class="btn auth-submit" type="button" data-reset>Update password</button>
-    <button class="btn ghost" type="button" data-auth-tab="login">Back to log in</button>`;
+  let channel = "email"; // "email" | "sms"
+  let matchedCustomer = null;
+  let targetIdentifier = "";
+  let otpSent = false;
+  let otpVerified = false;
+  let resendInterval = null;
 
-  formEl().querySelector("[data-reset]").onclick = async (e) => {
-    showError("");
-    showNotice("");
-    const email = $("#reset-email").value.trim().toLowerCase();
-    const newPassword = $("#reset-password").value;
-    if (!email || newPassword.length < 8) {
-      return showError("Enter your email and a new password (at least 8 characters).");
-    }
-
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    btn.textContent = "Updating...";
-
-    try {
-      const { data: existing, error: findErr } = await supabase
-        .from("customer_management")
-        .select("customer_id")
-        .ilike("customer_email", email)
-        .maybeSingle();
-
-      if (findErr || !existing) {
-        showError("No account found with that email address.");
-        return;
-      }
-
-      const { error: updateErr } = await supabase
-        .from("customer_management")
-        .update({ customer_password: newPassword })
-        .eq("customer_id", existing.customer_id);
-
-      if (updateErr) {
-        showError(updateErr.message || "Could not update password.");
-        return;
-      }
-
-      toast("Password updated", "You can now log in with your new password.");
-      setMode("login");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = "Update password";
+  const clearResendTimer = () => {
+    if (resendInterval) {
+      clearInterval(resendInterval);
+      resendInterval = null;
     }
   };
+
+  $("#welcome-title").textContent = "Reset your password";
+  $("#welcome-subtitle").textContent = "Verify your identity with a 6-digit OTP code via Email or SMS.";
+
+  const drawForgot = () => {
+    clearResendTimer();
+
+    formEl().innerHTML = `
+      <div class="tabs" role="tablist" style="margin-bottom:4px">
+        <button class="tab ${channel === "email" ? "active" : ""}" type="button" data-otp-channel="email" role="tab" ${otpVerified ? "disabled" : ""}>Email OTP</button>
+        <button class="tab ${channel === "sms" ? "active" : ""}" type="button" data-otp-channel="sms" role="tab" ${otpVerified ? "disabled" : ""}>SMS OTP</button>
+      </div>
+
+      ${
+        !otpVerified
+          ? `
+            <div class="field">
+              <label for="reset-target">${channel === "email" ? "Registered email address" : "Registered mobile number"}</label>
+              <input
+                id="reset-target"
+                type="${channel === "email" ? "email" : "tel"}"
+                value="${esc(targetIdentifier)}"
+                placeholder="${channel === "email" ? "you@example.com" : "09XX XXX XXXX or +639XXXXXXXXX"}"
+                ${otpSent ? "readonly" : ""}
+                required
+              />
+            </div>
+
+            ${
+              otpSent
+                ? `
+                  <div class="field">
+                    <label for="reset-otp">Verification OTP code</label>
+                    <input
+                      id="reset-otp"
+                      type="text"
+                      inputmode="numeric"
+                      maxlength="8"
+                      autocomplete="one-time-code"
+                      placeholder="Enter OTP code"
+                      required
+                    />
+                  </div>
+                `
+                : ""
+            }
+
+            <p id="auth-error" class="error-text" role="alert"></p>
+            <div id="auth-notice"></div>
+
+            ${
+              !otpSent
+                ? `<button class="btn auth-submit" type="button" data-send-otp>Send ${channel === "email" ? "Email" : "SMS"} OTP code</button>`
+                : `
+                  <button class="btn auth-submit" type="button" data-verify-otp>Verify OTP code</button>
+                  <button class="btn secondary" type="button" data-resend-otp id="resend-otp-btn" disabled>Resend code in 60s</button>
+                `
+            }
+          `
+          : `
+            <div class="notice success">OTP verified! Enter your new password below.</div>
+            <div class="field">
+              <label for="reset-password">New password</label>
+              <div class="auth-input-wrap">
+                <input id="reset-password" name="newPassword" type="password" minlength="8" required placeholder="At least 8 characters" />
+                <button class="auth-password-toggle" type="button" data-show-password="newPassword" aria-label="Show password">${icon("eye", 17)}</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="reset-confirm">Confirm new password</label>
+              <div class="auth-input-wrap">
+                <input id="reset-confirm" name="confirmNewPassword" type="password" minlength="8" required placeholder="Re-enter new password" />
+                <button class="auth-password-toggle" type="button" data-show-password="confirmNewPassword" aria-label="Show confirm password">${icon("eye", 17)}</button>
+              </div>
+            </div>
+            <p id="auth-error" class="error-text" role="alert"></p>
+            <div id="auth-notice"></div>
+            <button class="btn auth-submit" type="button" data-save-new-pass>Save new password</button>
+          `
+      }
+
+      <button class="btn ghost" type="button" data-auth-tab="login">Back to log in</button>`;
+
+    // Channel switchers
+    formEl().querySelectorAll("[data-otp-channel]").forEach((btn) => {
+      btn.onclick = () => {
+        channel = btn.dataset.otpChannel;
+        otpSent = false;
+        otpVerified = false;
+        matchedCustomer = null;
+        targetIdentifier = "";
+        drawForgot();
+      };
+    });
+
+    // Send OTP handler
+    const sendOtp = async (triggerBtn) => {
+      showError("");
+      showNotice("");
+      const inputVal = String($("#reset-target")?.value || targetIdentifier).trim();
+      if (!inputVal) {
+        return showError(channel === "email" ? "Please enter your email address." : "Please enter your mobile number.");
+      }
+
+      triggerBtn.disabled = true;
+      const originalText = triggerBtn.textContent;
+      triggerBtn.textContent = "Sending OTP...";
+
+      try {
+        // 1. Verify account exists in customer_management
+        let found = null;
+        if (channel === "email") {
+          const emailClean = inputVal.toLowerCase();
+          const { data, error } = await supabase
+            .from("customer_management")
+            .select("customer_id, customer_email, customer_number")
+            .ilike("customer_email", emailClean)
+            .maybeSingle();
+          if (error) throw error;
+          found = data;
+        } else {
+          const e164 = normalizePhPhone(inputVal);
+          const local09 = e164.startsWith("+63") ? `0${e164.slice(3)}` : inputVal;
+          const digitsOnly = inputVal.replace(/\D/g, "");
+          const { data: rows, error } = await supabase
+            .from("customer_management")
+            .select("customer_id, customer_email, customer_number");
+          if (error) throw error;
+          found = (rows || []).find((r) => {
+            const stored = String(r.customer_number || "").trim();
+            const storedDigits = stored.replace(/\D/g, "");
+            return (
+              stored === inputVal ||
+              stored === e164 ||
+              stored === local09 ||
+              (digitsOnly.length >= 10 && storedDigits.endsWith(digitsOnly.slice(-10)))
+            );
+          });
+        }
+
+        if (!found) {
+          showError(
+            channel === "email"
+              ? "No customer account found with that email address."
+              : "No customer account found with that mobile number."
+          );
+          triggerBtn.disabled = false;
+          triggerBtn.textContent = originalText;
+          return;
+        }
+
+        matchedCustomer = found;
+        targetIdentifier = channel === "email" ? inputVal.toLowerCase() : normalizePhPhone(inputVal);
+
+        // 2. Request OTP from Supabase Auth
+        const otpRes =
+          channel === "email"
+            ? await supabase.auth.signInWithOtp({
+                email: targetIdentifier,
+                options: { shouldCreateUser: true },
+              })
+            : await supabase.auth.signInWithOtp({
+                phone: targetIdentifier,
+              });
+
+        if (otpRes.error) {
+          showError(
+            otpRes.error.message ||
+              (channel === "sms"
+                ? "SMS OTP could not be sent. Make sure an SMS provider is configured in Supabase Auth."
+                : "Email OTP could not be sent. Please try again.")
+          );
+          triggerBtn.disabled = false;
+          triggerBtn.textContent = originalText;
+          return;
+        }
+
+        otpSent = true;
+        drawForgot();
+        showNotice(
+          channel === "email"
+            ? `6-digit OTP sent to ${targetIdentifier}. Check your email inbox.`
+            : `6-digit OTP sent via SMS to ${targetIdentifier}.`
+        );
+
+        // Start 60s resend countdown
+        let seconds = 60;
+        const resendBtn = $("#resend-otp-btn");
+        resendInterval = setInterval(() => {
+          seconds -= 1;
+          if (!resendBtn) return clearResendTimer();
+          if (seconds <= 0) {
+            clearResendTimer();
+            resendBtn.disabled = false;
+            resendBtn.textContent = "Resend OTP code";
+          } else {
+            resendBtn.textContent = `Resend code in ${seconds}s`;
+          }
+        }, 1000);
+      } catch (err) {
+        showError(err?.message || "Could not send OTP right now.");
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = originalText;
+      }
+    };
+
+    const sendBtn = formEl().querySelector("[data-send-otp]");
+    if (sendBtn) sendBtn.onclick = () => sendOtp(sendBtn);
+
+    const resendBtn = formEl().querySelector("[data-resend-otp]");
+    if (resendBtn) resendBtn.onclick = () => sendOtp(resendBtn);
+
+    // Verify OTP handler
+    const verifyBtn = formEl().querySelector("[data-verify-otp]");
+    if (verifyBtn) {
+      verifyBtn.onclick = async () => {
+        showError("");
+        const token = String($("#reset-otp")?.value || "").trim();
+        if (token.length < 6) {
+          return showError("Please enter the 6-digit OTP code.");
+        }
+
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = "Verifying...";
+
+        try {
+          const verifyRes =
+            channel === "email"
+              ? await supabase.auth.verifyOtp({
+                  email: targetIdentifier,
+                  token,
+                  type: "email",
+                })
+              : await supabase.auth.verifyOtp({
+                  phone: targetIdentifier,
+                  token,
+                  type: "sms",
+                });
+
+          if (verifyRes.error) {
+            showError(verifyRes.error.message || "Invalid or expired OTP code.");
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = "Verify OTP code";
+            return;
+          }
+
+          otpVerified = true;
+          clearResendTimer();
+          drawForgot();
+        } catch (err) {
+          showError(err?.message || "Could not verify OTP code.");
+          verifyBtn.disabled = false;
+          verifyBtn.textContent = "Verify OTP code";
+        }
+      };
+    }
+
+    // Save New Password handler
+    const savePassBtn = formEl().querySelector("[data-save-new-pass]");
+    if (savePassBtn) {
+      savePassBtn.onclick = async () => {
+        showError("");
+        const newPassword = $("#reset-password")?.value || "";
+        const confirmPassword = $("#reset-confirm")?.value || "";
+
+        if (newPassword.length < 8) {
+          return showError("Password must be at least 8 characters.");
+        }
+        if (newPassword !== confirmPassword) {
+          return showError("Passwords do not match.");
+        }
+
+        savePassBtn.disabled = true;
+        savePassBtn.textContent = "Saving password...";
+
+        try {
+          const { error: updateErr } = await supabase
+            .from("customer_management")
+            .update({ customer_password: newPassword })
+            .eq("customer_id", matchedCustomer.customer_id);
+
+          if (updateErr) {
+            showError(updateErr.message || "Could not update password.");
+            savePassBtn.disabled = false;
+            savePassBtn.textContent = "Save new password";
+            return;
+          }
+
+          // Clean up temporary Supabase OTP auth session
+          await supabase.auth.signOut().catch(() => {});
+
+          toast("Password updated", "You can now log in with your new password.");
+          setMode("login");
+        } catch (err) {
+          showError(err?.message || "Could not save new password.");
+          savePassBtn.disabled = false;
+          savePassBtn.textContent = "Save new password";
+        }
+      };
+    }
+  };
+
+  drawForgot();
 }
 
 /* ----------------------------------------------------------------------- init */
