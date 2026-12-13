@@ -9,10 +9,30 @@ import { supabase } from "../supabaseClient.js";
 const STORAGE_KEYS = {
   session: "minilikha_customer_session",
   cart: "minilikha_cart",
+  cartOwner: "minilikha_cart_owner",
   checkoutItems: "minilikha_checkout_items",
   wishlist: "minilikha_wishlist",
   promo: "minilikha_promo",
 };
+
+function syncActiveCartToAccount() {
+  const storedCustomer = readStorage(STORAGE_KEYS.session, null);
+  const ownerId = storedCustomer?.customer_id ? String(storedCustomer.customer_id) : "guest";
+  try {
+    const currentOwner = localStorage.getItem(STORAGE_KEYS.cartOwner);
+    if (currentOwner !== ownerId) {
+      const accountKey = ownerId === "guest" ? "minilikha_cart_guest" : `minilikha_cart_u_${ownerId}`;
+      const accountCart = localStorage.getItem(accountKey);
+      localStorage.setItem(STORAGE_KEYS.cart, accountCart || "[]");
+      localStorage.removeItem(STORAGE_KEYS.checkoutItems);
+      localStorage.setItem(STORAGE_KEYS.cartOwner, ownerId);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+syncActiveCartToAccount();
 
 const DEFAULT_SHIPPING_FEE = 85;
 const FALLBACK_PROMOS = {
@@ -139,6 +159,7 @@ async function loadStoreShipping() {
 }
 
 async function loadCartState() {
+  syncActiveCartToAccount();
   const storedCustomer = readStorage(STORAGE_KEYS.session, null);
   currentUser = storedCustomer?.customer_id ? storedCustomer : null;
 
@@ -180,6 +201,12 @@ async function persistCart(items) {
     selected: i.selected !== false,
   }));
   writeStorage(STORAGE_KEYS.cart, plain);
+  const ownerId = currentUser?.customer_id ? String(currentUser.customer_id) : "guest";
+  const accountKey = ownerId === "guest" ? "minilikha_cart_guest" : `minilikha_cart_u_${ownerId}`;
+  writeStorage(accountKey, plain);
+  try {
+    localStorage.setItem(STORAGE_KEYS.cartOwner, ownerId);
+  } catch {}
   updateCartBadges();
   window.dispatchEvent(new CustomEvent("minilikha:cart-updated", { detail: { items: plain } }));
 }
@@ -613,6 +640,63 @@ document.querySelectorAll("form[data-nav-search]").forEach((form) => {
     const catalogTarget = isRoot ? "catalog/catalog.html" : "../catalog/catalog.html";
     location.href = q ? `${catalogTarget}?q=${encodeURIComponent(q)}` : catalogTarget;
   });
+});
+
+/* ----------------------------------------------------- Header Account Avatar Sync */
+function getCustomerInitials(name, email) {
+  const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return String(email || "ML").slice(0, 2).toUpperCase();
+}
+
+function syncHeaderAccountAvatar() {
+  const stored = readStorage(STORAGE_KEYS.session, null);
+  const accLink = document.querySelector("#account-link");
+  if (!accLink) return;
+
+  const isRoot = !/\/(catalog|individual-product|cart|checkout|profile|tracking|about|login)\//i.test(location.pathname);
+  const profileUrl = isRoot ? "profile/profile.html" : "../profile/profile.html";
+
+  if (stored?.customer_id) {
+    const initials = getCustomerInitials(stored.customer_name, stored.customer_email);
+    const displayName = stored.customer_name || stored.customer_email || "My account";
+    let avatarSrc = stored.profile_picture || "";
+    if (!avatarSrc) {
+      try {
+        avatarSrc = localStorage.getItem(`minilikha_avatar_u_${stored.customer_id}`) || "";
+      } catch {
+        avatarSrc = "";
+      }
+    }
+
+    accLink.href = profileUrl;
+    accLink.classList.add("is-logged-in");
+    accLink.setAttribute("aria-label", `My account (${displayName})`);
+    accLink.setAttribute("data-tooltip", displayName);
+
+    const safeAvatar = safeUrl(avatarSrc);
+    if (safeAvatar) {
+      accLink.classList.add("has-avatar-img");
+      accLink.innerHTML = `<img class="nav-avatar-img" src="${safeAvatar}" alt="${esc(displayName)}" />`;
+    } else {
+      accLink.classList.remove("has-avatar-img");
+      accLink.innerHTML = `<span class="nav-avatar-initials">${esc(initials)}</span>`;
+    }
+  } else {
+    accLink.classList.remove("is-logged-in", "has-avatar-img");
+    accLink.setAttribute("data-tooltip", "Log in");
+  }
+}
+
+window.syncHeaderAccountAvatar = syncHeaderAccountAvatar;
+
+// Run after page scripts finish drawing default header icons
+requestAnimationFrame(() => syncHeaderAccountAvatar());
+window.addEventListener("storage", (e) => {
+  if (e.key === STORAGE_KEYS.session || (e.key && e.key.startsWith("minilikha_avatar_u_"))) {
+    syncHeaderAccountAvatar();
+  }
 });
 
 /* ----------------------------------------------------- Standalone Page Init */

@@ -327,6 +327,40 @@ body {
   font-size: 0.65rem;
 }
 
+/* Logged-in Customer Account Avatar in Header */
+.site-header .nav-icon-btn.is-logged-in {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--blush) !important;
+  background: var(--pale) !important;
+  color: var(--rose) !important;
+}
+.site-header .nav-icon-btn.is-logged-in:hover {
+  border-color: var(--rose) !important;
+  background: var(--rose) !important;
+  color: #fff !important;
+}
+.site-header .nav-icon-btn.is-logged-in.has-avatar-img:hover {
+  background: var(--pale) !important;
+}
+.nav-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.nav-avatar-initials {
+  font-family: var(--serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
+}
+
 .footer {
   border-top: 1px solid var(--blush);
   background: var(--tint);

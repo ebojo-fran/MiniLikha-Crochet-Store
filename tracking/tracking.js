@@ -714,6 +714,15 @@ function renderAccountSidebar() {
   }
 
   const initials = getInitials(user.customer_name, user.customer_email);
+  let rawAvatar = user.profile_picture || "";
+  if (!rawAvatar) {
+    try {
+      rawAvatar = localStorage.getItem(`minilikha_avatar_u_${user.customer_id}`) || "";
+    } catch {
+      rawAvatar = "";
+    }
+  }
+  const avatarSrc = safeUrl(rawAvatar);
   const totalOrdersCount = Math.max(Number(user.total_orders) || 0, myOrders.length);
   const totalSpentAmt =
     Number(user.total_spent) ||
@@ -724,7 +733,9 @@ function renderAccountSidebar() {
   sidebar.className = "card profile-sidebar";
   sidebar.innerHTML = `
     <div class="profile-user-head">
-      <span class="profile-avatar">${esc(initials)}</span>
+      <span class="profile-avatar">
+        ${avatarSrc ? `<img src="${avatarSrc}" alt="${esc(user.customer_name || "Profile photo")}" />` : esc(initials)}
+      </span>
       <div class="profile-user-meta">
         <strong>${esc(user.customer_name || "MiniLikha Member")}</strong>
         <small>${esc(user.customer_email || "")}</small>
@@ -767,11 +778,19 @@ async function loadPage(explicitId = "") {
     try {
       const { data } = await supabase
         .from("customer_management")
-        .select("customer_id, customer_name, customer_number, customer_email, customer_address, total_orders, total_spent")
+        .select("*")
         .eq("customer_id", user.customer_id)
         .maybeSingle();
       if (data) {
-        user = { ...user, ...data };
+        let localAvatar = "";
+        try {
+          localAvatar = localStorage.getItem(`minilikha_avatar_u_${user.customer_id}`) || "";
+        } catch {}
+        user = {
+          ...user,
+          ...data,
+          profile_picture: data.profile_picture || data.avatar_url || user.profile_picture || localAvatar || "",
+        };
         writeStorage(STORAGE_KEYS.session, user);
       }
     } catch {
@@ -827,7 +846,15 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (e.target.closest("[data-logout]")) {
+    if (user?.customer_id) {
+      try {
+        const currentBag = localStorage.getItem(STORAGE_KEYS.cart) || "[]";
+        localStorage.setItem(`minilikha_cart_u_${user.customer_id}`, currentBag);
+      } catch {}
+    }
     localStorage.removeItem(STORAGE_KEYS.session);
+    localStorage.setItem(STORAGE_KEYS.cart, "[]");
+    localStorage.removeItem("minilikha_checkout_items");
     toast("Signed out", "See you again soon!");
     setTimeout(() => location.replace("../index.html"), 500);
     return;

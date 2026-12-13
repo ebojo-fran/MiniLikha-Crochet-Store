@@ -3,6 +3,7 @@
  */
 
 import { createClient } from "@supabase/supabase-js";
+import minilikhaLogoUrl from "../assets/minilikha-logo.png";
 
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL ||
@@ -43,7 +44,7 @@ let store = {
   facebook: "MiniLikha",
   instagram: "@mini_likha",
   currency: "PHP",
-  logoUrl: "../assets/minilikha-logo.png",
+  logoUrl: minilikhaLogoUrl,
 };
 
 let session = {

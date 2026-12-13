@@ -3,6 +3,7 @@
  */
 
 import { createClient } from "@supabase/supabase-js";
+import minilikhaLogoUrl from "./assets/minilikha-logo.png";
 
 const SUPABASE_URL =
   import.meta.env.VITE_SUPABASE_URL ||
@@ -20,11 +21,11 @@ const supabase =
     : null;
 
 const LINKS = {
-  product: (id) => `../individual-product/individual-product.html?id=${encodeURIComponent(id)}`,
-  category: (name) => `../catalog/catalog.html?category=${encodeURIComponent(name)}`,
-  login: "../login/login.html?next=home/home.html",
-  profile: "../profile/profile.html",
-  cart: "../cart/cart.html",
+  product: (id) => `individual-product/individual-product.html?id=${encodeURIComponent(id)}`,
+  category: (name) => `catalog/catalog.html?category=${encodeURIComponent(name)}`,
+  login: "login/login.html?next=index.html",
+  profile: "profile/profile.html",
+  cart: "cart/cart.html",
 };
 
 const STORAGE_KEYS = {
@@ -42,7 +43,7 @@ let store = {
   facebook: "MiniLikha",
   instagram: "@mini_likha",
   currency: "PHP",
-  logoUrl: "assets/minilikha-logo.png",
+  logoUrl: minilikhaLogoUrl,
   highlights: [
     { icon: "♡", title: "Thoughtfully handmade", text: "Every stitch has a story" },
     { icon: "⌖", title: "Made in Bacolod", text: "Supporting local makers" },

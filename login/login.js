@@ -5,6 +5,7 @@
  */
 
 import { supabase } from "../supabaseClient.js";
+import minilikhaLogoUrl from "../assets/minilikha-logo.png";
 
 const SESSION_KEY = "minilikha_customer_session";
 
@@ -62,17 +63,47 @@ function getCustomerSession() {
   }
 }
 
-function saveCustomerSession(row) {
+function saveCustomerSession(row, { isNewAccount = false } = {}) {
+  let savedAvatar = row.profile_picture || row.avatar_url || "";
+  if (!savedAvatar && !isNewAccount) {
+    try {
+      savedAvatar = localStorage.getItem(`minilikha_avatar_u_${row.customer_id}`) || "";
+    } catch {
+      savedAvatar = "";
+    }
+  }
   const sessionObj = {
     customer_id: row.customer_id,
     customer_name: row.customer_name || "",
     customer_number: row.customer_number || "",
     customer_email: row.customer_email || "",
     customer_address: row.customer_address || "",
+    profile_picture: savedAvatar,
     loggedInAt: new Date().toISOString(),
   };
   try {
     localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+    const userCartKey = `minilikha_cart_u_${row.customer_id}`;
+    const comingFromCheckout = /checkout\/checkout\.html/i.test(nextParam);
+
+    if (isNewAccount) {
+      // A newly created account always starts with a clean empty bag
+      // (unless they explicitly added items as a guest and clicked Checkout)
+      if (!comingFromCheckout) {
+        localStorage.setItem("minilikha_cart", JSON.stringify([]));
+        localStorage.removeItem("minilikha_checkout_items");
+        localStorage.setItem(userCartKey, JSON.stringify([]));
+      }
+      localStorage.setItem("minilikha_cart_owner", String(row.customer_id));
+    } else if (!comingFromCheckout) {
+      // Existing account login: restore this account's own saved bag (or empty if none)
+      const savedUserCart = localStorage.getItem(userCartKey);
+      localStorage.setItem("minilikha_cart", savedUserCart || JSON.stringify([]));
+      localStorage.removeItem("minilikha_checkout_items");
+      localStorage.setItem("minilikha_cart_owner", String(row.customer_id));
+    } else {
+      localStorage.setItem("minilikha_cart_owner", String(row.customer_id));
+    }
   } catch {
     // ignore storage errors
   }
@@ -258,6 +289,51 @@ function setupPhilippineAddressDropdowns() {
   populateProvinces("Negros Occidental");
 }
 
+const PASSWORD_RULES = [
+  { key: "len", label: "Min 8 characters", test: (pw) => pw.length >= 8 },
+  { key: "upper", label: "1 uppercase letter (A–Z)", test: (pw) => /[A-Z]/.test(pw) },
+  { key: "lower", label: "1 lowercase letter (a–z)", test: (pw) => /[a-z]/.test(pw) },
+  { key: "num", label: "1 number (0–9)", test: (pw) => /[0-9]/.test(pw) },
+  { key: "special", label: "1 special character (!@#$%^&*._-)", test: (pw) => /[!@#$%^&*._-]/.test(pw) },
+];
+
+function validatePasswordStrength(password) {
+  const pw = String(password || "");
+  const failed = PASSWORD_RULES.filter((r) => !r.test(pw));
+  if (!failed.length) return { ok: true };
+  return {
+    ok: false,
+    message: `Password must include: ${failed.map((r) => r.label).join(", ")}.`,
+  };
+}
+
+function passwordRulesMarkup(listId = "pw-rules-list") {
+  return `<ul class="pw-rules" id="${listId}" aria-label="Password requirements">
+    ${PASSWORD_RULES.map(
+      (r) => `<li data-pw-rule="${r.key}"><span class="pw-dot">•</span><span>${esc(r.label)}</span></li>`
+    ).join("")}
+  </ul>`;
+}
+
+function bindLivePasswordRules(inputSelector, listSelector) {
+  const input = $(inputSelector);
+  const list = $(listSelector);
+  if (!input || !list) return;
+  const update = () => {
+    const val = input.value || "";
+    PASSWORD_RULES.forEach((r) => {
+      const li = list.querySelector(`[data-pw-rule="${r.key}"]`);
+      if (!li) return;
+      const ok = r.test(val);
+      li.classList.toggle("met", ok);
+      const dot = li.querySelector(".pw-dot");
+      if (dot) dot.textContent = ok ? "✓" : "•";
+    });
+  };
+  input.addEventListener("input", update);
+  update();
+}
+
 function formatAddress(values) {
   const base = [
     String(values.street || "").trim(),
@@ -338,6 +414,9 @@ const signupFields = `
           <button class="auth-password-toggle" type="button" data-show-password="confirm" aria-label="Show confirm password">${icon("eye", 17)}</button>
         </div>
       </div>
+      <div class="field full">
+        ${passwordRulesMarkup("signup-pw-rules")}
+      </div>
     </div>
   </section>
 
@@ -380,10 +459,129 @@ const signupFields = `
 
   <div class="field">
     <label class="checkbox-label">
-      <input name="terms" type="checkbox" required />
-      I agree to the MiniLikha Terms and Privacy Policy.
+      <input id="signup-terms" name="terms" type="checkbox" required />
+      <span>
+        I have read and agree to the MiniLikha
+        <button type="button" class="policy-link" data-open-policy="terms">Terms of Service</button>
+        and
+        <button type="button" class="policy-link" data-open-policy="privacy">Privacy Policy</button>.
+      </span>
     </label>
   </div>`;
+
+const POLICY_CONTENT = {
+  terms: `
+    <p class="policy-updated">Effective Date: December 2026 · MiniLikha Handmade Store (Bacolod City, Philippines)</p>
+    <h4>1. Account Registration &amp; Eligibility</h4>
+    <p>When creating a MiniLikha account, you agree to provide accurate and up-to-date personal, contact, and Philippine delivery information. You are responsible for keeping your password confidential and for all activities under your account.</p>
+    <h4>2. Handmade &amp; Customizable Products</h4>
+    <p>Every MiniLikha crochet piece is crafted by hand in Bacolod City. Minor variations in stitch tension, color tone, or sizing are natural hallmarks of handmade work. For customizable items, your chosen yarn type and part colors are crafted to order.</p>
+    <h4>3. Pricing, Discounts &amp; Taxes</h4>
+    <ul>
+      <li>All prices are listed in Philippine Pesos (PHP).</li>
+      <li>Orders with a product subtotal above <strong>₱1,000</strong> automatically receive a <strong>10% discount</strong> at checkout.</li>
+      <li>A fixed <strong>12% Value-Added Tax (VAT)</strong> is applied to the net subtotal in accordance with Philippine tax regulations.</li>
+    </ul>
+    <h4>4. Shipping &amp; Delivery</h4>
+    <p>Orders are dispatched from Bacolod City via your chosen courier (<strong>SPX Express</strong>, <strong>J&amp;T Express</strong>, or <strong>LBC Express</strong>). Shipping fees and estimated delivery times depend on your selected courier and Philippine delivery address.</p>
+    <h4>5. Payments &amp; Cancellations</h4>
+    <p>We accept Cash on Delivery (COD), GCash, Maya (PayMaya), Credit/Debit Card, Online Bank Transfer, and ShopeePay/QRPh. Orders may be cancelled from your <strong>My Orders</strong> page while the status is still <em>Order Placed</em>; once crafting or dispatch has started, cancellations may no longer be possible.</p>
+    <h4>6. Returns &amp; Customer Support</h4>
+    <p>If your parcel arrives damaged or contains an incorrect item, please contact our Bacolod studio within 7 days of delivery with your order number and photos so we can assist you.</p>
+  `,
+  privacy: `
+    <p class="policy-updated">Effective Date: December 2026 · Compliant with the Philippine Data Privacy Act of 2012 (RA 10173)</p>
+    <h4>1. Information We Collect</h4>
+    <ul>
+      <li><strong>Account Details:</strong> Full name, email address, mobile number, password, and optional profile photo.</li>
+      <li><strong>Delivery Information:</strong> Philippine region, province, city/municipality, barangay, street address, postal code, and delivery landmarks.</li>
+      <li><strong>Order Records:</strong> Purchased items, customizations, order status, shipping courier, and payment method reference.</li>
+    </ul>
+    <h4>2. How We Use Your Information</h4>
+    <p>We use your data strictly to create and secure your customer account, process and fulfill your handmade orders, provide live order tracking updates, calculate courier shipping rates, and send one-time verification codes (OTP) for password recovery.</p>
+    <h4>3. Payment Data Security</h4>
+    <p>MiniLikha does <strong>not</strong> store your full credit/debit card numbers or CVV security codes. Only masked card endings (last 4 digits) or e-wallet/bank transaction references are recorded for order verification.</p>
+    <h4>4. Data Sharing &amp; Retention</h4>
+    <p>Your name, mobile number, and delivery address are shared only with your selected courier partner (SPX Express, J&amp;T Express, or LBC Express) to deliver your parcel. We never sell or rent your personal information to third parties.</p>
+    <h4>5. Your Rights &amp; Contact</h4>
+    <p>You may view or update your personal details anytime in <strong>Profile Settings</strong>. For data access, correction, or account deletion requests, please reach out through our <a href="../about/about.html#contact" style="color:var(--rose);font-weight:700;text-decoration:underline">About &amp; Contact</a> page.</p>
+  `,
+};
+
+function openPolicyModal(initialTab = "terms") {
+  let modal = $("#policy-modal-backdrop");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "policy-modal-backdrop";
+    modal.className = "policy-backdrop";
+    modal.setAttribute("role", "dialog");
+    modal.setAttribute("aria-modal", "true");
+    modal.setAttribute("aria-labelledby", "policy-modal-title");
+    modal.innerHTML = `
+      <div class="policy-modal">
+        <div class="policy-modal-head">
+          <h3 id="policy-modal-title">Terms &amp; Privacy Policy</h3>
+          <button type="button" class="policy-close-btn" data-close-policy aria-label="Close">×</button>
+        </div>
+        <div class="policy-tabs" role="tablist">
+          <button type="button" class="policy-tab" data-policy-tab="terms" role="tab">Terms of Service</button>
+          <button type="button" class="policy-tab" data-policy-tab="privacy" role="tab">Privacy Policy</button>
+        </div>
+        <div class="policy-body" id="policy-modal-body"></div>
+        <div class="policy-modal-foot">
+          <button type="button" class="btn secondary" data-close-policy>Close</button>
+          <button type="button" class="btn" data-agree-policy>I Agree to Terms &amp; Privacy Policy</button>
+        </div>
+      </div>`;
+    document.body.append(modal);
+
+    modal.addEventListener("click", (ev) => {
+      if (ev.target === modal || ev.target.closest("[data-close-policy]")) {
+        closePolicyModal();
+        return;
+      }
+      const tabBtn = ev.target.closest("[data-policy-tab]");
+      if (tabBtn) {
+        switchPolicyTab(tabBtn.dataset.policyTab);
+        return;
+      }
+      if (ev.target.closest("[data-agree-policy]")) {
+        const cb = $("#signup-terms");
+        if (cb) cb.checked = true;
+        closePolicyModal();
+        toast("Agreement confirmed", "You agreed to the MiniLikha Terms and Privacy Policy.");
+      }
+    });
+  }
+
+  switchPolicyTab(initialTab);
+  modal.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+
+function switchPolicyTab(tabKey) {
+  const key = tabKey === "privacy" ? "privacy" : "terms";
+  const body = $("#policy-modal-body");
+  if (body) {
+    body.innerHTML = POLICY_CONTENT[key];
+    body.scrollTop = 0;
+  }
+  document.querySelectorAll("[data-policy-tab]").forEach((btn) => {
+    const active = btn.dataset.policyTab === key;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+}
+
+function closePolicyModal() {
+  const modal = $("#policy-modal-backdrop");
+  if (modal) modal.hidden = true;
+  document.body.style.overflow = "";
+}
+
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") closePolicyModal();
+});
 
 function formHtml() {
   return `${mode === "signup" ? signupFields : loginFields}
@@ -400,23 +598,23 @@ function render() {
     <section class="auth-dialog" aria-label="Log in to MiniLikha">
       <aside class="auth-story">
         <a href="../index.html">
-          <img class="auth-story-logo" src="../assets/minilikha-logo.png" onerror="this.onerror=null;this.src='../assets/logo.png';" alt="MiniLikha" />
+          <img class="auth-story-logo" src="${minilikhaLogoUrl}" alt="MiniLikha" />
         </a>
-        <span class="auth-brand-tag">Handmade in Bacolod</span>
-        <div>
-          <h2>Thoughtful pieces for the moments you keep.</h2>
-          <p>Sign in to discover handmade gifts, save your favorites, and follow every order from our hands to yours.</p>
+        <div class="auth-story-copy">
+          <span class="auth-brand-tag">Handmade in Bacolod</span>
+          <div>
+            <h2>Thoughtful pieces for the moments you keep.</h2>
+            <p>Sign in to discover handmade gifts, save your favorites, and follow every order from our hands to yours.</p>
+          </div>
         </div>
-        <img class="auth-story-image" src="../assets/login-studio.png" alt="MiniLikha handmade studio collection" />
         <p class="auth-assurance">${icon("shield", 17)} Secure sign-in · Saved orders · Live tracking</p>
       </aside>
       <div class="auth-region" id="auth-region">
         <div class="auth-region-inner">
           <div class="auth-top-bar">
             <a href="../index.html" aria-label="MiniLikha home">
-              <img class="auth-mobile-logo" src="../assets/minilikha-logo.png" onerror="this.onerror=null;this.src='../assets/logo.png';" alt="MiniLikha" />
+              <img class="auth-mobile-logo" src="${minilikhaLogoUrl}" alt="MiniLikha" />
             </a>
-            <span class="auth-lock">${icon("lock", 22)}</span>
             <a class="back-link" href="../index.html">← Back to store</a>
           </div>
           <div class="auth-welcome">
@@ -454,6 +652,7 @@ function setMode(next) {
   $("#auth-form").innerHTML = formHtml();
   if (mode === "signup") {
     setupPhilippineAddressDropdowns();
+    bindLivePasswordRules("#signup-password", "#signup-pw-rules");
   }
 }
 
@@ -482,6 +681,12 @@ function finish(title, text) {
 /* ---------------------------------------------------------------------- events */
 
 function onClick(event) {
+  const policyTrigger = event.target.closest("[data-open-policy]");
+  if (policyTrigger) {
+    event.preventDefault();
+    return openPolicyModal(policyTrigger.dataset.openPolicy);
+  }
+
   const tab = event.target.closest("[data-auth-tab]");
   if (tab) return setMode(tab.dataset.authTab);
 
@@ -509,7 +714,7 @@ async function onSubmit(event) {
     try {
       const { data: customer, error } = await supabase
         .from("customer_management")
-        .select("customer_id, customer_name, customer_number, customer_email, customer_password, customer_address")
+        .select("*")
         .ilike("customer_email", email)
         .maybeSingle();
 
@@ -533,6 +738,10 @@ async function onSubmit(event) {
       if (btn && !btn.disabled) btn.innerHTML = `Sign in securely ${icon("arrowRight", 18)}`;
     }
   } else {
+    const pwCheck = validatePasswordStrength(password);
+    if (!pwCheck.ok) {
+      return showError(pwCheck.message);
+    }
     if (password !== String(values.confirm || "")) {
       return showError("Passwords do not match.");
     }
@@ -595,9 +804,42 @@ async function onSubmit(event) {
         insertErr = res.error;
         const msg = String(insertErr.message || "");
 
+        // If the primary key sequence is out of sync (duplicate customer_management_pkey),
+        // compute the next available customer_id and retry.
+        if (/duplicate key.*customer_management_pkey/i.test(msg)) {
+          const { data: latestRows } = await supabase
+            .from("customer_management")
+            .select("customer_id")
+            .order("customer_id", { ascending: false })
+            .limit(1);
+
+          const latestId = latestRows?.[0]?.customer_id;
+          if (typeof latestId === "number" || /^\d+$/.test(String(latestId ?? ""))) {
+            const base = Math.max(Number(latestId || 0), Number(payload.customer_id || 0));
+            payload.customer_id = base + 1;
+          } else {
+            payload.customer_id = `CUST-${Date.now().toString().slice(-6)}${attempt}`;
+          }
+          continue;
+        }
+
         const notNullMatch = msg.match(/null value in column "([^"]+)"/i);
         if (notNullMatch) {
-          payload[notNullMatch[1]] = defaultForColumn(notNullMatch[1]);
+          const col = notNullMatch[1];
+          if (col === "customer_id") {
+            const { data: latestRows } = await supabase
+              .from("customer_management")
+              .select("customer_id")
+              .order("customer_id", { ascending: false })
+              .limit(1);
+            const latestId = latestRows?.[0]?.customer_id;
+            payload.customer_id =
+              typeof latestId === "number" || /^\d+$/.test(String(latestId ?? ""))
+                ? Number(latestId || 0) + 1
+                : `CUST-${Date.now().toString().slice(-6)}`;
+          } else {
+            payload[col] = defaultForColumn(col);
+          }
           continue;
         }
 
@@ -620,7 +862,7 @@ async function onSubmit(event) {
         return;
       }
 
-      saveCustomerSession(created);
+      saveCustomerSession(created, { isNewAccount: true });
       finish("Welcome to MiniLikha", "Your account has been created and saved.");
     } catch (err) {
       showError(err?.message || "Unable to create account right now.");
@@ -730,6 +972,7 @@ function renderForgotFlow() {
                 <button class="auth-password-toggle" type="button" data-show-password="confirmNewPassword" aria-label="Show confirm password">${icon("eye", 17)}</button>
               </div>
             </div>
+            ${passwordRulesMarkup("reset-pw-rules")}
             <p id="auth-error" class="error-text" role="alert"></p>
             <div id="auth-notice"></div>
             <button class="btn auth-submit" type="button" data-save-new-pass>Save new password</button>
@@ -913,6 +1156,7 @@ function renderForgotFlow() {
     }
 
     // Save New Password handler
+    bindLivePasswordRules("#reset-password", "#reset-pw-rules");
     const savePassBtn = formEl().querySelector("[data-save-new-pass]");
     if (savePassBtn) {
       savePassBtn.onclick = async () => {
@@ -920,8 +1164,9 @@ function renderForgotFlow() {
         const newPassword = $("#reset-password")?.value || "";
         const confirmPassword = $("#reset-confirm")?.value || "";
 
-        if (newPassword.length < 8) {
-          return showError("Password must be at least 8 characters.");
+        const pwCheck = validatePasswordStrength(newPassword);
+        if (!pwCheck.ok) {
+          return showError(pwCheck.message);
         }
         if (newPassword !== confirmPassword) {
           return showError("Passwords do not match.");

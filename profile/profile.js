@@ -133,12 +133,25 @@ async function loadProfileData() {
     try {
       const { data, error } = await supabase
         .from("customer_management")
-        .select("customer_id, customer_name, customer_number, customer_email, customer_address, total_orders, total_spent")
+        .select("*")
         .eq("customer_id", customer.customer_id)
         .maybeSingle();
 
       if (!error && data) {
-        customer = { ...customer, ...data };
+        const localAvatar = getSavedAvatar(customer.customer_id);
+        const resolvedAvatar = data.profile_picture || data.avatar_url || customer.profile_picture || localAvatar || "";
+        customer = {
+          ...customer,
+          customer_id: data.customer_id,
+          customer_name: data.customer_name,
+          customer_number: data.customer_number,
+          customer_email: data.customer_email,
+          customer_address: data.customer_address,
+          total_orders: data.total_orders,
+          total_spent: data.total_spent,
+          profile_picture: resolvedAvatar,
+        };
+        if (resolvedAvatar) saveLocalAvatar(customer.customer_id, resolvedAvatar);
         writeStorage(STORAGE_KEYS.session, customer);
       }
     } catch {
@@ -233,6 +246,105 @@ async function loadProfileData() {
 
 /* ----------------------------------------------------- Rendering */
 
+function getSavedAvatar(customerId) {
+  if (!customerId) return "";
+  try {
+    return localStorage.getItem(`minilikha_avatar_u_${customerId}`) || "";
+  } catch {
+    return "";
+  }
+}
+
+function saveLocalAvatar(customerId, dataUrl) {
+  if (!customerId) return;
+  try {
+    const key = `minilikha_avatar_u_${customerId}`;
+    if (dataUrl) localStorage.setItem(key, dataUrl);
+    else localStorage.removeItem(key);
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function getCustomerAvatar(cust) {
+  if (!cust) return "";
+  return cust.profile_picture || getSavedAvatar(cust.customer_id) || "";
+}
+
+function processAvatarFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("Please choose a valid image file (JPG, PNG, or WebP)."));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      reject(new Error("Image is too large. Please choose a photo under 5 MB."));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read the selected image."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Could not decode the selected image."));
+      img.onload = () => {
+        const size = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        let dataUrl = canvas.toDataURL("image/webp", 0.85);
+        if (!dataUrl.startsWith("data:image/webp")) {
+          dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        }
+        resolve(dataUrl);
+      };
+      img.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function persistAvatar(dataUrl) {
+  if (!customer?.customer_id) return;
+  saveLocalAvatar(customer.customer_id, dataUrl);
+  customer = { ...customer, profile_picture: dataUrl };
+  writeStorage(STORAGE_KEYS.session, customer);
+
+  // Also sync to Supabase `customer_management.profile_picture` if the column exists
+  try {
+    await supabase
+      .from("customer_management")
+      .update({ profile_picture: dataUrl || null })
+      .eq("customer_id", customer.customer_id);
+  } catch {
+    // Graceful fallback if column is not yet added in Supabase
+  }
+
+  if (typeof window.syncHeaderAccountAvatar === "function") {
+    window.syncHeaderAccountAvatar();
+  }
+  render();
+}
+
+async function handleAvatarUpload(file) {
+  try {
+    const dataUrl = await processAvatarFile(file);
+    await persistAvatar(dataUrl);
+    toast("Profile photo updated", "Your new profile picture is now visible across the store.");
+  } catch (err) {
+    toast("Could not upload photo", err?.message || "Please try another image.");
+  }
+}
+
+async function handleAvatarRemove() {
+  await persistAvatar("");
+  toast("Profile photo removed", "Reverted back to your account initials.");
+}
+
 function getInitials(name, email) {
   const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
@@ -293,14 +405,23 @@ function render() {
   }
 
   const initials = getInitials(customer.customer_name, customer.customer_email);
+  const avatarSrc = safeUrl(getCustomerAvatar(customer));
   const totalOrdersCount = Math.max(Number(customer.total_orders) || 0, userOrders.length);
   const totalSpentAmt = Number(customer.total_spent) || userOrders.reduce((s, o) => s + Number(o.total || 0), 0);
 
   root.innerHTML = `<div class="profile-layout">
+    <input id="avatar-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden />
     <!-- Left Sidebar Card -->
     <aside class="card profile-sidebar" aria-label="Account navigation">
       <div class="profile-user-head">
-        <span class="profile-avatar">${esc(initials)}</span>
+        <button type="button" class="profile-avatar-trigger" data-upload-avatar title="Change profile photo" aria-label="Change profile photo">
+          <span class="profile-avatar">
+            ${avatarSrc ? `<img src="${avatarSrc}" alt="${esc(customer.customer_name || "Profile photo")}" />` : esc(initials)}
+          </span>
+          <span class="profile-avatar-overlay" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          </span>
+        </button>
         <div class="profile-user-meta">
           <strong>${esc(customer.customer_name || "MiniLikha Member")}</strong>
           <small>${esc(customer.customer_email || "")}</small>
@@ -430,6 +551,8 @@ function renderTabPanel() {
   const latestOrder = userOrders[0] || null;
   const { first, last } = splitName(customer.customer_name);
   const addr = parseAddressFields(customer.customer_address);
+  const initials = getInitials(customer.customer_name, customer.customer_email);
+  const avatarSrc = safeUrl(getCustomerAvatar(customer));
   const prefs = readStorage(STORAGE_KEYS.prefs, {
     orderUpdates: true,
     studioNotes: true,
@@ -460,7 +583,22 @@ function renderTabPanel() {
         <section class="bento-card">
           <div class="bento-card-head">
             <h2>Personal information</h2>
-            <p>How your name appears across your account.</p>
+            <p>How your photo and name appear across your account.</p>
+          </div>
+          <div class="avatar-upload-row">
+            <span class="avatar-preview">
+              ${avatarSrc ? `<img src="${avatarSrc}" alt="${esc(customer.customer_name || "Profile photo")}" />` : esc(initials)}
+            </span>
+            <div class="avatar-upload-meta">
+              <div class="avatar-upload-actions">
+                <button type="button" class="btn secondary" data-upload-avatar>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  ${avatarSrc ? "Change photo" : "Upload photo"}
+                </button>
+                ${avatarSrc ? `<button type="button" class="btn ghost" data-remove-avatar>Remove</button>` : ""}
+              </div>
+              <small class="avatar-upload-hint">JPG, PNG, or WebP · Max 5 MB</small>
+            </div>
           </div>
           <div class="form-grid">
             <div class="field">
@@ -702,8 +840,16 @@ async function handleUpdatePassword() {
   const errEl = $("#pass-error");
   errEl.textContent = "";
 
-  if (newPass.length < 8) {
-    errEl.textContent = "Password must be at least 8 characters.";
+  const rules = [
+    [newPass.length >= 8, "Min 8 characters"],
+    [/[A-Z]/.test(newPass), "1 uppercase letter (A–Z)"],
+    [/[a-z]/.test(newPass), "1 lowercase letter (a–z)"],
+    [/[0-9]/.test(newPass), "1 number (0–9)"],
+    [/[!@#$%^&*._-]/.test(newPass), "1 special character (!@#$%^&*._-)"],
+  ];
+  const unmet = rules.filter(([ok]) => !ok).map(([, label]) => label);
+  if (unmet.length) {
+    errEl.textContent = `Password must include: ${unmet.join(", ")}.`;
     return;
   }
   if (newPass !== confirmPass) {
@@ -791,7 +937,24 @@ function reorderCustomerOrder(orderNumber) {
 }
 
 function bindEvents() {
+  const fileInput = $("#avatar-file-input");
+  if (fileInput) {
+    fileInput.onchange = async () => {
+      const file = fileInput.files?.[0];
+      fileInput.value = "";
+      if (file) await handleAvatarUpload(file);
+    };
+  }
+
   $("#profile-root").onclick = async (e) => {
+    if (e.target.closest("[data-upload-avatar]")) {
+      $("#avatar-file-input")?.click();
+      return;
+    }
+    if (e.target.closest("[data-remove-avatar]")) {
+      return handleAvatarRemove();
+    }
+
     const tabBtn = e.target.closest("[data-tab]");
     if (tabBtn) {
       activeTab = tabBtn.dataset.tab;
@@ -806,7 +969,15 @@ function bindEvents() {
     if (reorderBtn) return reorderCustomerOrder(reorderBtn.dataset.reorder);
 
     if (e.target.closest("[data-logout]")) {
+      if (customer?.customer_id) {
+        try {
+          const currentBag = localStorage.getItem(STORAGE_KEYS.cart) || "[]";
+          localStorage.setItem(`minilikha_cart_u_${customer.customer_id}`, currentBag);
+        } catch {}
+      }
       localStorage.removeItem(STORAGE_KEYS.session);
+      localStorage.setItem(STORAGE_KEYS.cart, "[]");
+      localStorage.removeItem("minilikha_checkout_items");
       toast("Signed out", "See you again soon!");
       setTimeout(() => location.replace("../index.html"), 500);
     }

@@ -173,31 +173,26 @@ function getShippingZone(region, province, city) {
 function getCourierOptionsForZone(zoneKey) {
   const table = {
     bacolod: {
-      pickup: { fee: 0, eta: "Ready in 1–2 days (Bacolod Studio)" },
       spx: { fee: 45, eta: "1–2 business days" },
       jnt: { fee: 55, eta: "1–2 business days" },
       lbc: { fee: 95, eta: "1–2 business days" },
     },
     negros: {
-      pickup: { fee: 0, eta: "Ready in 1–2 days (Bacolod Studio)" },
       spx: { fee: 60, eta: "2–3 business days" },
       jnt: { fee: 70, eta: "2–3 business days" },
       lbc: { fee: 115, eta: "1–3 business days" },
     },
     visayas: {
-      pickup: { fee: 0, eta: "Ready in 1–2 days (Bacolod Studio)" },
       spx: { fee: 85, eta: "3–5 business days" },
       jnt: { fee: 95, eta: "3–4 business days" },
       lbc: { fee: 145, eta: "2–4 business days" },
     },
     luzon: {
-      pickup: { fee: 0, eta: "Ready in 1–2 days (Bacolod Studio)" },
       spx: { fee: 115, eta: "4–7 business days" },
       jnt: { fee: 125, eta: "4–6 business days" },
       lbc: { fee: 185, eta: "3–5 business days" },
     },
     mindanao: {
-      pickup: { fee: 0, eta: "Ready in 1–2 days (Bacolod Studio)" },
       spx: { fee: 125, eta: "5–8 business days" },
       jnt: { fee: 135, eta: "5–7 business days" },
       lbc: { fee: 195, eta: "3–6 business days" },
@@ -205,7 +200,6 @@ function getCourierOptionsForZone(zoneKey) {
   };
   const rates = table[zoneKey] || table.bacolod;
   return [
-    { id: "pickup", name: "Store Pickup", desc: "Pick up directly at our Bacolod City studio", ...rates.pickup },
     { id: "spx", name: "SPX Express", desc: "Standard nationwide courier", ...rates.spx },
     { id: "jnt", name: "J&T Express", desc: "Fast door-to-door parcel delivery", ...rates.jnt },
     { id: "lbc", name: "LBC Express", desc: "Priority express & nationwide branches", ...rates.lbc },
@@ -385,23 +379,23 @@ async function loadCheckoutData() {
   renderCheckoutForm();
 }
 
+const AUTO_DISCOUNT_THRESHOLD = 1000;
+const AUTO_DISCOUNT_RATE = 0.10;
+
 function calcTotals() {
   const subtotal = cartItems.reduce(
     (sum, item) => sum + (item.product.salePrice || item.product.price) * item.qty,
     0
   );
-  let discount = 0;
-  if (activePromo && subtotal > 0) {
-    discount =
-      activePromo.discount_type === "percent"
-        ? Number(((subtotal * Number(activePromo.discount_value || 0)) / 100).toFixed(2))
-        : Math.min(subtotal, Number(activePromo.discount_value || 0));
-  }
+  const hasAutoDiscount = subtotal > AUTO_DISCOUNT_THRESHOLD;
+  const discount = hasAutoDiscount
+    ? Number((subtotal * AUTO_DISCOUNT_RATE).toFixed(2))
+    : 0;
   const taxable = Math.max(0, subtotal - discount);
   const vat = Number((taxable * VAT_RATE).toFixed(2));
   const shipping = subtotal > 0 ? shippingFee : 0;
   const total = Number((taxable + vat + shipping).toFixed(2));
-  return { subtotal, discount, vat, shipping, total };
+  return { subtotal, discount, hasAutoDiscount, vat, shipping, total };
 }
 
 /* ----------------------------------------------------- Rendering */
@@ -534,24 +528,30 @@ function renderCheckoutForm() {
           <div>
             <label class="payment-option">
               <input type="radio" name="payment" value="Cash on Delivery" required checked />
-              <span><strong>Cash on Delivery / Pay on Pickup</strong><br /><small class="muted">Pay in cash when your handmade order arrives or at pickup</small></span>
+              <span><strong>Cash on Delivery</strong><br /><small class="muted">Pay in cash when your handmade order arrives</small></span>
             </label>
             <label class="payment-option">
               <input type="radio" name="payment" value="GCash" />
-              <span><strong>GCash</strong><br /><small class="muted">Send payment and upload your screenshot proof</small></span>
+              <span><strong>GCash</strong><br /><small class="muted">Pay securely via your GCash e-wallet</small></span>
+            </label>
+            <label class="payment-option">
+              <input type="radio" name="payment" value="Maya" />
+              <span><strong>Maya (PayMaya)</strong><br /><small class="muted">Fast payment via Maya mobile wallet</small></span>
+            </label>
+            <label class="payment-option">
+              <input type="radio" name="payment" value="Credit / Debit Card" />
+              <span><strong>Credit / Debit Card</strong><br /><small class="muted">Visa, Mastercard, or JCB</small></span>
             </label>
             <label class="payment-option">
               <input type="radio" name="payment" value="Bank Transfer" />
-              <span><strong>Bank Transfer</strong><br /><small class="muted">Transfer via bank and upload your receipt</small></span>
+              <span><strong>Online Bank Transfer</strong><br /><small class="muted">BDO, BPI, UnionBank, Metrobank &amp; InstaPay</small></span>
+            </label>
+            <label class="payment-option">
+              <input type="radio" name="payment" value="ShopeePay / QRPh" />
+              <span><strong>ShopeePay / QRPh</strong><br /><small class="muted">Pay using ShopeePay or any QRPh-enabled app</small></span>
             </label>
 
-            <div class="proof-box" id="proof-box" hidden>
-              <div class="field">
-                <label for="proof-file">Upload payment proof (required for GCash / Bank Transfer)</label>
-                <input type="file" id="proof-file" accept="image/*" />
-              </div>
-              <small>Accepted formats: JPG, PNG, WebP. Stored securely with your order.</small>
-            </div>
+            <div id="payment-details-host"></div>
           </div>
           <p id="checkout-error" class="error-text" role="alert"></p>
         </section>
@@ -598,7 +598,7 @@ function renderCheckoutForm() {
   const renderShippingAndTotals = () => {
     const zone = getShippingZone(regionEl.value, provinceEl.value, cityEl.value);
     const options = getCourierOptionsForZone(zone.key);
-    const chosen = options.find((o) => o.id === selectedShippingId) || options[1];
+    const chosen = options.find((o) => o.id === selectedShippingId) || options[0];
     selectedShippingId = chosen.id;
     shippingFee = chosen.fee;
 
@@ -614,7 +614,7 @@ function renderCheckoutForm() {
             </span>
           </span>
           <span class="shipping-option-right">
-            <span class="shipping-fee-tag">${opt.fee === 0 ? "FREE" : money(opt.fee)}</span>
+            <span class="shipping-fee-tag">${money(opt.fee)}</span>
             <span class="shipping-eta-tag">${esc(opt.eta)}</span>
           </span>
         </label>`
@@ -622,13 +622,18 @@ function renderCheckoutForm() {
       .join("");
 
     const sum = calcTotals();
+    const amountNeeded = Math.max(0, Number((AUTO_DISCOUNT_THRESHOLD + 0.01 - sum.subtotal).toFixed(2)));
     $("#summary-totals").innerHTML = `
       <div class="summary-row"><span>Subtotal</span><strong>${money(sum.subtotal)}</strong></div>
-      ${sum.discount ? `<div class="summary-row"><span>Discount (${esc(activePromo.code)})</span><strong>−${money(sum.discount)}</strong></div>` : ""}
+      ${
+        sum.hasAutoDiscount
+          ? `<div class="summary-row discount-row"><span>10% Discount (Orders &gt; ₱1,000)</span><strong>−${money(sum.discount)}</strong></div>`
+          : `<div class="discount-hint">Add ${money(amountNeeded)} more to unlock an automatic 10% discount!</div>`
+      }
       <div class="summary-row"><span>VAT (12%)</span><strong>${money(sum.vat)}</strong></div>
       <div class="summary-row">
         <span>Shipping (${esc(chosen.name)})</span>
-        <strong>${chosen.fee === 0 ? "FREE" : money(sum.shipping)}</strong>
+        <strong>${money(sum.shipping)}</strong>
       </div>
       <div class="summary-row" style="font-size:.82rem;color:var(--muted)">
         <span>Est. delivery</span>
@@ -677,9 +682,173 @@ function renderCheckoutForm() {
     renderShippingAndTotals();
   });
 
+  const renderPaymentInputs = (method) => {
+    const host = $("#payment-details-host");
+    if (!host) return;
+    if (method === "Cash on Delivery") {
+      host.innerHTML = "";
+      return;
+    }
+
+    if (method === "GCash") {
+      host.innerHTML = `<div class="payment-details-panel">
+        <div class="payment-details-head">
+          <span><strong>GCash Payment</strong> · Send to MiniLikha (0917 123 4567)</span>
+          <span class="payment-badge">Instant E-Wallet</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="pay-gcash-num">GCash Mobile Number</label>
+            <input id="pay-gcash-num" name="payPhone" inputmode="tel" placeholder="09XX XXX XXXX" required />
+          </div>
+          <div class="field">
+            <label for="pay-gcash-name">GCash Account Name</label>
+            <input id="pay-gcash-name" name="payAccountName" placeholder="Juan Dela Cruz" required />
+          </div>
+          <div class="field full">
+            <label for="pay-gcash-ref">GCash Reference Number</label>
+            <input id="pay-gcash-ref" name="payRef" placeholder="e.g. 9012 345 678901" required />
+          </div>
+          <div class="field full">
+            <label for="proof-file">Upload Payment Screenshot (Optional)</label>
+            <input type="file" id="proof-file" accept="image/*" />
+          </div>
+        </div>
+      </div>`;
+      return;
+    }
+
+    if (method === "Maya") {
+      host.innerHTML = `<div class="payment-details-panel">
+        <div class="payment-details-head">
+          <span><strong>Maya Payment</strong> · Send to MiniLikha (0918 765 4321)</span>
+          <span class="payment-badge">Maya Wallet</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="pay-maya-num">Maya Mobile Number</label>
+            <input id="pay-maya-num" name="payPhone" inputmode="tel" placeholder="09XX XXX XXXX" required />
+          </div>
+          <div class="field">
+            <label for="pay-maya-name">Maya Account Name</label>
+            <input id="pay-maya-name" name="payAccountName" placeholder="Juan Dela Cruz" required />
+          </div>
+          <div class="field full">
+            <label for="pay-maya-ref">Maya Reference / Transaction ID</label>
+            <input id="pay-maya-ref" name="payRef" placeholder="e.g. MYA-2026-849201" required />
+          </div>
+          <div class="field full">
+            <label for="proof-file">Upload Payment Screenshot (Optional)</label>
+            <input type="file" id="proof-file" accept="image/*" />
+          </div>
+        </div>
+      </div>`;
+      return;
+    }
+
+    if (method === "Credit / Debit Card") {
+      host.innerHTML = `<div class="payment-details-panel">
+        <div class="payment-details-head">
+          <span><strong>Card Details</strong> · Encrypted checkout</span>
+          <span class="payment-badge">Visa · Mastercard</span>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="pay-card-name">Cardholder Name</label>
+            <input id="pay-card-name" name="cardHolder" placeholder="Name printed on card" autocomplete="cc-name" required />
+          </div>
+          <div class="field full">
+            <label for="pay-card-num">Card Number</label>
+            <input id="pay-card-num" name="cardNumber" inputmode="numeric" maxlength="19" placeholder="1234 5678 9012 3456" autocomplete="cc-number" required />
+          </div>
+          <div class="field">
+            <label for="pay-card-exp">Expiry Date (MM/YY)</label>
+            <input id="pay-card-exp" name="cardExpiry" inputmode="numeric" maxlength="5" placeholder="MM/YY" autocomplete="cc-exp" required />
+          </div>
+          <div class="field">
+            <label for="pay-card-cvv">CVV / CVC</label>
+            <input id="pay-card-cvv" name="cardCvv" type="password" inputmode="numeric" maxlength="4" placeholder="•••" autocomplete="cc-csc" required />
+          </div>
+        </div>
+      </div>`;
+
+      // Auto-format card number & expiry
+      const cardInput = $("#pay-card-num");
+      cardInput?.addEventListener("input", () => {
+        const digits = cardInput.value.replace(/\D/g, "").slice(0, 16);
+        cardInput.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+      });
+      const expInput = $("#pay-card-exp");
+      expInput?.addEventListener("input", () => {
+        const digits = expInput.value.replace(/\D/g, "").slice(0, 4);
+        expInput.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+      });
+      return;
+    }
+
+    if (method === "Bank Transfer") {
+      host.innerHTML = `<div class="payment-details-panel">
+        <div class="payment-details-head">
+          <span><strong>Bank Transfer / InstaPay</strong> · MiniLikha Studio</span>
+          <span class="payment-badge">Bank Transfer</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="pay-bank-name">Your Bank</label>
+            <select id="pay-bank-name" name="bankName" required>
+              <option value="BDO">BDO Unibank</option>
+              <option value="BPI">BPI (Bank of the Philippine Islands)</option>
+              <option value="UnionBank">UnionBank</option>
+              <option value="Metrobank">Metrobank</option>
+              <option value="LandBank">LandBank</option>
+              <option value="RCBC">RCBC</option>
+              <option value="Security Bank">Security Bank</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pay-bank-sender">Sender Account Name</label>
+            <input id="pay-bank-sender" name="payAccountName" placeholder="Juan Dela Cruz" required />
+          </div>
+          <div class="field full">
+            <label for="pay-bank-ref">Transfer Reference / Trace Number</label>
+            <input id="pay-bank-ref" name="payRef" placeholder="e.g. INSTAPAY-2026-99482" required />
+          </div>
+          <div class="field full">
+            <label for="proof-file">Upload Bank Receipt (Optional)</label>
+            <input type="file" id="proof-file" accept="image/*" />
+          </div>
+        </div>
+      </div>`;
+      return;
+    }
+
+    if (method === "ShopeePay / QRPh") {
+      host.innerHTML = `<div class="payment-details-panel">
+        <div class="payment-details-head">
+          <span><strong>ShopeePay / QRPh</strong> · Instant QR Payment</span>
+          <span class="payment-badge">QRPh</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="pay-qr-name">Sender Account Name</label>
+            <input id="pay-qr-name" name="payAccountName" placeholder="Juan Dela Cruz" required />
+          </div>
+          <div class="field">
+            <label for="pay-qr-ref">Payment Reference Number</label>
+            <input id="pay-qr-ref" name="payRef" placeholder="e.g. QRPH-7845123" required />
+          </div>
+          <div class="field full">
+            <label for="proof-file">Upload Payment Screenshot (Optional)</label>
+            <input type="file" id="proof-file" accept="image/*" />
+          </div>
+        </div>
+      </div>`;
+    }
+  };
+
   form.querySelectorAll('input[name="payment"]').forEach((radio) => {
     radio.addEventListener("change", () => {
-      $("#proof-box").hidden = radio.value === "Cash on Delivery" && radio.checked;
+      if (radio.checked) renderPaymentInputs(radio.value);
     });
   });
 
@@ -772,9 +941,37 @@ async function handlePlaceOrder(event) {
   const values = Object.fromEntries(new FormData(form));
   const proofFile = $("#proof-file")?.files?.[0] || null;
 
-  if (values.payment !== "Cash on Delivery" && !proofFile) {
-    errorEl.textContent = "Please upload payment proof for GCash or Bank Transfer.";
-    return;
+  // Validate online payment details based on chosen payment method
+  let paymentMethodLabel = values.payment;
+  if (values.payment === "Credit / Debit Card") {
+    const cardDigits = String(values.cardNumber || "").replace(/\D/g, "");
+    const exp = String(values.cardExpiry || "").trim();
+    const cvv = String(values.cardCvv || "").replace(/\D/g, "");
+    if (cardDigits.length < 13 || cardDigits.length > 16) {
+      errorEl.textContent = "Please enter a valid 16-digit card number.";
+      return;
+    }
+    if (!/^\d{2}\/\d{2}$/.test(exp)) {
+      errorEl.textContent = "Please enter a valid card expiry date (MM/YY).";
+      return;
+    }
+    if (cvv.length < 3) {
+      errorEl.textContent = "Please enter a valid 3 or 4-digit CVV.";
+      return;
+    }
+    paymentMethodLabel = `Credit / Debit Card (•••• ${cardDigits.slice(-4)})`;
+  } else if (values.payment === "Bank Transfer") {
+    if (!String(values.payRef || "").trim()) {
+      errorEl.textContent = "Please enter your Bank Transfer reference number.";
+      return;
+    }
+    paymentMethodLabel = `Bank Transfer - ${values.bankName || "Bank"} (Ref: ${String(values.payRef).trim()})`;
+  } else if (values.payment !== "Cash on Delivery") {
+    if (!String(values.payRef || "").trim()) {
+      errorEl.textContent = `Please enter your ${values.payment} reference number.`;
+      return;
+    }
+    paymentMethodLabel = `${values.payment} (Ref: ${String(values.payRef).trim()})`;
   }
 
   for (const item of cartItems) {
@@ -791,18 +988,15 @@ async function handlePlaceOrder(event) {
   try {
     const zone = getShippingZone(values.region, values.province, values.city);
     const courierOptions = getCourierOptionsForZone(zone.key);
-    const chosenCourier = courierOptions.find((c) => c.id === (values.shippingMethod || selectedShippingId)) || courierOptions[1];
+    const chosenCourier = courierOptions.find((c) => c.id === (values.shippingMethod || selectedShippingId)) || courierOptions[0];
     shippingFee = chosenCourier.fee;
 
     const sum = calcTotals();
     const trackingNumber = generateTrackingNumber(chosenCourier.id);
     const trackingUrl = getCourierTrackingUrl(chosenCourier.id, trackingNumber);
     const fullAddress = `${values.street}, Brgy. ${values.barangay}, ${values.city}, ${values.province}, ${values.region} ${values.postal}${values.note ? ` (Note: ${String(values.note).trim()})` : ""}`;
-    const shippingAddress =
-      chosenCourier.id === "pickup"
-        ? `Store Pickup — MiniLikha Bacolod Studio (${chosenCourier.eta}) | Tracking: ${trackingNumber}${values.note ? ` | Note: ${String(values.note).trim()}` : ""}`
-        : `${fullAddress} | Courier: ${chosenCourier.name} (${chosenCourier.eta}) | Tracking: ${trackingNumber}`;
-    const paymentStatus = values.payment === "Cash on Delivery" ? "Pending" : "For verification";
+    const shippingAddress = `${fullAddress} | Courier: ${chosenCourier.name} (${chosenCourier.eta}) | Tracking: ${trackingNumber}`;
+    const paymentStatus = values.payment === "Cash on Delivery" ? "Pending" : "Paid / For verification";
 
     const generateTxnCode = () => {
       const stamp = new Date().toISOString().slice(2, 10).replaceAll("-", "");
@@ -824,7 +1018,7 @@ async function handlePlaceOrder(event) {
       txn_code: generateTxnCode(),
       customer_id: user.customer_id,
       delivery_address: shippingAddress,
-      payment_method: values.payment,
+      payment_method: paymentMethodLabel,
       order_status: "Order Placed",
       total_amount: sum.total,
     };

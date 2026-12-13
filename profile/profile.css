@@ -99,9 +99,10 @@ h1, h2, h3, p { margin-top: 0; }
 .profile-sidebar { padding: 20px 16px; display: grid; gap: 16px; position: sticky; top: 104px; }
 .profile-user-head { display: flex; align-items: center; gap: 12px; padding: 4px 6px 14px; border-bottom: 1px solid rgba(239, 185, 203, .55); }
 .profile-avatar {
+  position: relative;
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   place-items: center;
   border-radius: 50%;
   background: var(--pale);
@@ -109,7 +110,92 @@ h1, h2, h3, p { margin-top: 0; }
   font-family: var(--serif);
   font-size: 1rem;
   font-weight: 700;
-  flex: 0 0 44px;
+  flex: 0 0 46px;
+  overflow: hidden;
+  border: 1.5px solid var(--blush);
+}
+.profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.profile-avatar-trigger {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  flex: 0 0 46px;
+}
+.profile-avatar-trigger:hover .profile-avatar-overlay {
+  opacity: 1;
+}
+.profile-avatar-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(49, 35, 42, 0.56);
+  color: #fff;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+
+/* Profile Photo Upload Block inside Personal Info Card */
+.avatar-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: var(--tint);
+  border: 1px solid rgba(239, 185, 203, .65);
+  flex-wrap: wrap;
+}
+.avatar-preview {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--pale);
+  color: var(--rose);
+  font-family: var(--serif);
+  font-size: 1.35rem;
+  font-weight: 700;
+  flex: 0 0 64px;
+  overflow: hidden;
+  border: 2px solid var(--blush);
+}
+.avatar-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.avatar-upload-meta {
+  flex: 1;
+  min-width: 170px;
+}
+.avatar-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+.avatar-upload-actions .btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: .82rem;
+}
+.avatar-upload-hint {
+  display: block;
+  color: var(--muted);
+  font-size: .75rem;
 }
 .profile-user-meta { min-width: 0; }
 .profile-user-meta strong { display: block; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
