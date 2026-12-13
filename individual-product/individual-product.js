@@ -270,6 +270,129 @@ async function fetchProducts() {
   return mapSupabaseProducts(productsRes.data, finishedRes.data);
 }
 
+async function fetchProductReviews(productId) {
+  if (!supabase || productId === undefined || productId === null) return [];
+  try {
+    const { data, error } = await supabase
+      .from("product_reviews")
+      .select("review_id, product_id, customer_id, transaction_id, customer_name, rating, comment, is_visible, created_at")
+      .eq("product_id", Number(productId))
+      .order("created_at", { ascending: false });
+
+    if (error || !Array.isArray(data)) return [];
+    return data.filter((r) => r.is_visible !== false);
+  } catch {
+    return [];
+  }
+}
+
+function renderStars(rating) {
+  const rounded = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+  return `<span class="review-stars" aria-label="${rounded} out of 5 stars">${"★".repeat(rounded)}<span class="star-empty">${"★".repeat(5 - rounded)}</span></span>`;
+}
+
+function reviewInitials(name) {
+  const parts = String(name || "ML").trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return String(parts[0] || "ML").slice(0, 2).toUpperCase();
+}
+
+function formatReviewDate(iso) {
+  if (!iso) return "";
+  try {
+    return new Date(iso).toLocaleDateString("en-PH", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return String(iso);
+  }
+}
+
+function renderReviewsSection(reviews) {
+  const ratingHeaderEl = $("#product-rating");
+  const listEl = $("#reviews-list");
+  if (!listEl) return;
+
+  if (!reviews.length) {
+    if (ratingHeaderEl) {
+      ratingHeaderEl.innerHTML = `<span class="muted">Handmade by MiniLikha</span>`;
+    }
+    listEl.innerHTML = `<div class="empty">
+      <div class="empty-icon">♡</div>
+      <h3>No reviews yet</h3>
+      <p class="muted">Be the first to review this piece after your order arrives.</p>
+    </div>`;
+    return;
+  }
+
+  const count = reviews.length;
+  const avg = reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / count;
+
+  if (ratingHeaderEl) {
+    ratingHeaderEl.innerHTML = `<a href="#reviews-list" class="rating-jump">
+      ${renderStars(avg)}
+      <span class="muted">${avg.toFixed(1)} · ${count} ${count === 1 ? "review" : "reviews"}</span>
+    </a>`;
+  }
+
+  const countsByStar = [5, 4, 3, 2, 1].map((star) => ({
+    star,
+    count: reviews.filter((r) => Math.round(Number(r.rating) || 0) === star).length,
+  }));
+
+  listEl.innerHTML = `
+    <div class="reviews-summary-card">
+      <div class="reviews-score-box">
+        <div class="reviews-score-num">${avg.toFixed(1)}</div>
+        ${renderStars(avg)}
+        <small class="muted">Based on ${count} ${count === 1 ? "review" : "reviews"}</small>
+      </div>
+      <div class="reviews-bars" aria-label="Rating breakdown">
+        ${countsByStar
+          .map(({ star, count: starCount }) => {
+            const pct = count ? Math.round((starCount / count) * 100) : 0;
+            return `<div class="review-bar-row">
+              <span>${star}★</span>
+              <div class="review-bar-track"><div class="review-bar-fill" style="width:${pct}%"></div></div>
+              <small>${starCount}</small>
+            </div>`;
+          })
+          .join("")}
+      </div>
+    </div>
+
+    <div class="reviews-grid">
+      ${reviews
+        .map((r) => {
+          const author = r.customer_name || "MiniLikha Customer";
+          const score = Math.max(1, Math.min(5, Number(r.rating) || 5));
+          const verified = Boolean(r.transaction_id);
+          return `<article class="review-card">
+            <div class="review-card-head">
+              <div class="review-author">
+                <span class="review-avatar" aria-hidden="true">${escapeHtml(reviewInitials(author))}</span>
+                <div>
+                  <strong>${escapeHtml(author)}</strong>
+                  <div class="review-meta-line">
+                    ${verified ? `<span class="verified-tag">✓ Verified purchase</span>` : ""}
+                    ${r.created_at ? `<span class="muted">${escapeHtml(formatReviewDate(r.created_at))}</span>` : ""}
+                  </div>
+                </div>
+              </div>
+              <div class="review-card-rating">
+                ${renderStars(score)}
+                <span class="review-score-pill">${score.toFixed(1)}</span>
+              </div>
+            </div>
+            <p class="review-comment">${escapeHtml(r.comment || "")}</p>
+          </article>`;
+        })
+        .join("")}
+    </div>`;
+}
+
 function addItemToCart(product, qty, variant) {
   if (!product || (!product.customizable && product.stock < 1)) {
     return { ok: false, message: "This piece is currently sold out." };
@@ -725,12 +848,9 @@ async function init() {
     }
   });
 
-  // Reviews placeholder
-  $("#reviews-list").innerHTML = `<div class="empty">
-    <div class="empty-icon">♡</div>
-    <h3>No reviews yet</h3>
-    <p class="muted">Be the first to review this piece after your order arrives.</p>
-  </div>`;
+  // Reviews from Supabase `product_reviews`
+  const productReviews = await fetchProductReviews(product.id);
+  renderReviewsSection(productReviews);
 
   // Related Products
   const related = products
