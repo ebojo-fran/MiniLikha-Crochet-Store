@@ -861,6 +861,11 @@ async function handleUpdatePassword() {
   btn.disabled = true;
   btn.textContent = "Updating...";
 
+  const { error: authErr } = await supabase.auth.updateUser({ password: newPass });
+  if (authErr) {
+    console.warn("Supabase Auth password update warning:", authErr.message);
+  }
+
   const { error } = await supabase
     .from("customer_management")
     .update({ customer_password: newPass })
@@ -975,6 +980,7 @@ function bindEvents() {
           localStorage.setItem(`minilikha_cart_u_${customer.customer_id}`, currentBag);
         } catch {}
       }
+      await supabase.auth.signOut().catch(() => {});
       localStorage.removeItem(STORAGE_KEYS.session);
       localStorage.setItem(STORAGE_KEYS.cart, "[]");
       localStorage.removeItem("minilikha_checkout_items");

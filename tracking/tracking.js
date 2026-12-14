@@ -852,6 +852,7 @@ document.addEventListener("click", (e) => {
         localStorage.setItem(`minilikha_cart_u_${user.customer_id}`, currentBag);
       } catch {}
     }
+    supabase.auth.signOut().catch(() => {});
     localStorage.removeItem(STORAGE_KEYS.session);
     localStorage.setItem(STORAGE_KEYS.cart, "[]");
     localStorage.removeItem("minilikha_checkout_items");
