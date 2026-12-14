@@ -485,7 +485,7 @@ const POLICY_CONTENT = {
     <h4>4. Shipping &amp; Delivery</h4>
     <p>Orders are dispatched from Bacolod City via your chosen courier (<strong>SPX Express</strong>, <strong>J&amp;T Express</strong>, or <strong>LBC Express</strong>). Shipping fees and estimated delivery times depend on your selected courier and Philippine delivery address.</p>
     <h4>5. Payments &amp; Cancellations</h4>
-    <p>We accept Cash on Delivery (COD), GCash, Maya (PayMaya), Credit/Debit Card, Online Bank Transfer, and ShopeePay/QRPh. Orders may be cancelled from your <strong>My Orders</strong> page while the status is still <em>Order Placed</em>; once crafting or dispatch has started, cancellations may no longer be possible.</p>
+    <p>We accept Cash on Delivery (COD), GCash, Maya (PayMaya), Credit/Debit Card, and Online Bank Transfer. Orders may be cancelled from your <strong>My Orders</strong> page while the status is still <em>Order Placed</em>; once crafting or dispatch has started, cancellations may no longer be possible.</p>
     <h4>6. Returns &amp; Customer Support</h4>
     <p>If your parcel arrives damaged or contains an incorrect item, please contact our Bacolod studio within 7 days of delivery with your order number and photos so we can assist you.</p>
   `,

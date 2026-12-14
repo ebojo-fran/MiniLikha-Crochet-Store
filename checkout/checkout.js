@@ -546,10 +546,6 @@ function renderCheckoutForm() {
               <input type="radio" name="payment" value="Bank Transfer" />
               <span><strong>Online Bank Transfer</strong><br /><small class="muted">BDO, BPI, UnionBank, Metrobank &amp; InstaPay</small></span>
             </label>
-            <label class="payment-option">
-              <input type="radio" name="payment" value="ShopeePay / QRPh" />
-              <span><strong>ShopeePay / QRPh</strong><br /><small class="muted">Pay using ShopeePay or any QRPh-enabled app</small></span>
-            </label>
 
             <div id="payment-details-host"></div>
           </div>
@@ -709,10 +705,6 @@ function renderCheckoutForm() {
             <label for="pay-gcash-ref">GCash Reference Number</label>
             <input id="pay-gcash-ref" name="payRef" placeholder="e.g. 9012 345 678901" required />
           </div>
-          <div class="field full">
-            <label for="proof-file">Upload Payment Screenshot (Optional)</label>
-            <input type="file" id="proof-file" accept="image/*" />
-          </div>
         </div>
       </div>`;
       return;
@@ -736,10 +728,6 @@ function renderCheckoutForm() {
           <div class="field full">
             <label for="pay-maya-ref">Maya Reference / Transaction ID</label>
             <input id="pay-maya-ref" name="payRef" placeholder="e.g. MYA-2026-849201" required />
-          </div>
-          <div class="field full">
-            <label for="proof-file">Upload Payment Screenshot (Optional)</label>
-            <input type="file" id="proof-file" accept="image/*" />
           </div>
         </div>
       </div>`;
@@ -813,36 +801,9 @@ function renderCheckoutForm() {
             <label for="pay-bank-ref">Transfer Reference / Trace Number</label>
             <input id="pay-bank-ref" name="payRef" placeholder="e.g. INSTAPAY-2026-99482" required />
           </div>
-          <div class="field full">
-            <label for="proof-file">Upload Bank Receipt (Optional)</label>
-            <input type="file" id="proof-file" accept="image/*" />
-          </div>
         </div>
       </div>`;
       return;
-    }
-
-    if (method === "ShopeePay / QRPh") {
-      host.innerHTML = `<div class="payment-details-panel">
-        <div class="payment-details-head">
-          <span><strong>ShopeePay / QRPh</strong> · Instant QR Payment</span>
-          <span class="payment-badge">QRPh</span>
-        </div>
-        <div class="form-grid">
-          <div class="field">
-            <label for="pay-qr-name">Sender Account Name</label>
-            <input id="pay-qr-name" name="payAccountName" placeholder="Juan Dela Cruz" required />
-          </div>
-          <div class="field">
-            <label for="pay-qr-ref">Payment Reference Number</label>
-            <input id="pay-qr-ref" name="payRef" placeholder="e.g. QRPH-7845123" required />
-          </div>
-          <div class="field full">
-            <label for="proof-file">Upload Payment Screenshot (Optional)</label>
-            <input type="file" id="proof-file" accept="image/*" />
-          </div>
-        </div>
-      </div>`;
     }
   };
 
@@ -856,24 +817,6 @@ function renderCheckoutForm() {
 }
 
 /* ----------------------------------------------------- Place Order in Supabase */
-
-async function uploadPaymentProof(file, orderNumber) {
-  if (!file) return "";
-  try {
-    const ext = (file.name.split(".").pop() || "png").toLowerCase();
-    const path = `payment-proofs/${orderNumber}.${ext}`;
-    const { error } = await supabase.storage
-      .from("product-images")
-      .upload(path, file, { upsert: true });
-    if (!error) {
-      const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-      if (data?.publicUrl) return data.publicUrl;
-    }
-  } catch {
-    // fallback to data URL below
-  }
-  return await fileToDataUrl(file);
-}
 
 async function decrementFinishedGoodsStock(items) {
   for (const item of items) {
@@ -939,7 +882,6 @@ async function handlePlaceOrder(event) {
 
   const form = event.currentTarget;
   const values = Object.fromEntries(new FormData(form));
-  const proofFile = $("#proof-file")?.files?.[0] || null;
 
   // Validate online payment details based on chosen payment method
   let paymentMethodLabel = values.payment;
@@ -1061,9 +1003,6 @@ async function handlePlaceOrder(event) {
     const transactionId = txnRow.transaction_id;
     const txnCode = txnRow.txn_code || activeTxnPayload.txn_code || String(transactionId);
 
-    // Upload payment proof if provided (stored in storage bucket under transaction code)
-    const paymentProofUrl = proofFile ? await uploadPaymentProof(proofFile, txnCode) : "";
-
     // 2. Insert line items into Supabase `transaction_details` table
     const detailsPayload = cartItems.map((i) => ({
       transaction_id: transactionId,
@@ -1130,7 +1069,6 @@ async function handlePlaceOrder(event) {
       eta: chosenCourier.eta,
       payment_method: values.payment,
       payment_status: paymentStatus,
-      payment_proof_url: paymentProofUrl,
       status: txnRow.order_status || "Order Placed",
       subtotal: sum.subtotal,
       shipping_fee: sum.shipping,
