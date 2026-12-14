@@ -211,9 +211,9 @@ async function loadProfileData() {
         userOrders = txns.map((t) => {
           const items = detailsByTxn.get(String(t.transaction_id)) || [];
           const subtotal = items.reduce((s, i) => s + i.unit_price * i.quantity, 0);
-          const vat = Number((subtotal * 0.12).toFixed(2));
+          const discount = subtotal > 1000 ? Number((subtotal * 0.1).toFixed(2)) : 0;
           const total = Number(t.total_amount || 0);
-          const shippingFee = Math.max(0, Number((total - subtotal - vat).toFixed(2)));
+          const shippingFee = Math.max(0, Number((total - (subtotal - discount)).toFixed(2)));
 
           return {
             transaction_id: t.transaction_id,
@@ -223,7 +223,7 @@ async function loadProfileData() {
             created_at: t.created_at,
             items,
             subtotal,
-            vat,
+            discount,
             shipping_fee: shippingFee,
             total,
           };
@@ -487,11 +487,11 @@ function renderTabPanel() {
         const badgeCls =
           o.status === "Delivered" ? "success" : o.status === "Cancelled" ? "sale" : "";
         const subtotal = Number(o.subtotal ?? 0);
-        const vat = o.vat !== undefined ? Number(o.vat) : Number((subtotal * 0.12).toFixed(2));
+        const discount = o.discount !== undefined ? Number(o.discount) : (subtotal > 1000 ? Number((subtotal * 0.1).toFixed(2)) : 0);
         const shipping =
           o.shipping_fee !== undefined
             ? Number(o.shipping_fee)
-            : Math.max(0, Number((Number(o.total || 0) - subtotal - vat).toFixed(2)));
+            : Math.max(0, Number((Number(o.total || 0) - (subtotal - discount)).toFixed(2)));
 
         return `<article class="order-card">
           <div class="order-card-head">
@@ -522,10 +522,14 @@ function renderTabPanel() {
               <span>Subtotal</span>
               <strong>${money(subtotal)}</strong>
             </div>
-            <div class="order-breakdown-row">
-              <span>VAT (12%)</span>
-              <strong>${money(vat)}</strong>
-            </div>
+            ${
+              discount > 0
+                ? `<div class="order-breakdown-row" style="color:var(--success)">
+                    <span>10% Discount</span>
+                    <strong style="color:var(--success)">−${money(discount)}</strong>
+                  </div>`
+                : ""
+            }
             <div class="order-breakdown-row">
               <span>Shipping fee</span>
               <strong>${shipping === 0 ? "FREE" : money(shipping)}</strong>

@@ -220,8 +220,6 @@ const esc = (v) =>
 const safeUrl = (v) =>
   /^(https?:|\/|\.\.?\/|data:image\/)/i.test(String(v ?? "")) ? esc(v) : "";
 
-const VAT_RATE = 0.12;
-
 const money = (v) => {
   try {
     return new Intl.NumberFormat("en-PH", {
@@ -391,11 +389,10 @@ function calcTotals() {
   const discount = hasAutoDiscount
     ? Number((subtotal * AUTO_DISCOUNT_RATE).toFixed(2))
     : 0;
-  const taxable = Math.max(0, subtotal - discount);
-  const vat = Number((taxable * VAT_RATE).toFixed(2));
+  const discountedSubtotal = Math.max(0, subtotal - discount);
   const shipping = subtotal > 0 ? shippingFee : 0;
-  const total = Number((taxable + vat + shipping).toFixed(2));
-  return { subtotal, discount, hasAutoDiscount, vat, shipping, total };
+  const total = Number((discountedSubtotal + shipping).toFixed(2));
+  return { subtotal, discount, hasAutoDiscount, shipping, total };
 }
 
 /* ----------------------------------------------------- Rendering */
@@ -626,7 +623,6 @@ function renderCheckoutForm() {
           ? `<div class="summary-row discount-row"><span>10% Discount (Orders &gt; ₱1,000)</span><strong>−${money(sum.discount)}</strong></div>`
           : `<div class="discount-hint">Add ${money(amountNeeded)} more to unlock an automatic 10% discount!</div>`
       }
-      <div class="summary-row"><span>VAT (12%)</span><strong>${money(sum.vat)}</strong></div>
       <div class="summary-row">
         <span>Shipping (${esc(chosen.name)})</span>
         <strong>${money(sum.shipping)}</strong>

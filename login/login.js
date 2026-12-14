@@ -11,11 +11,7 @@ const SESSION_KEY = "minilikha_customer_session";
 
 const params = new URLSearchParams(location.search);
 const nextParam = params.get("next") || "";
-const nextUrl =
-  /^[a-z0-9_-]+(\/[a-z0-9_-]+)?\.html([?#][^:]*)?$/i.test(nextParam) &&
-  !nextParam.startsWith("login/")
-    ? `../${nextParam}`
-    : "../profile/profile.html";
+const nextUrl = "../index.html";
 
 let mode = params.get("mode") === "signup" ? "signup" : "login";
 
@@ -477,11 +473,10 @@ const POLICY_CONTENT = {
     <p>When creating a MiniLikha account, you agree to provide accurate and up-to-date personal, contact, and Philippine delivery information. You are responsible for keeping your password confidential and for all activities under your account.</p>
     <h4>2. Handmade &amp; Customizable Products</h4>
     <p>Every MiniLikha crochet piece is crafted by hand in Bacolod City. Minor variations in stitch tension, color tone, or sizing are natural hallmarks of handmade work. For customizable items, your chosen yarn type and part colors are crafted to order.</p>
-    <h4>3. Pricing, Discounts &amp; Taxes</h4>
+    <h4>3. Pricing &amp; Discounts</h4>
     <ul>
       <li>All prices are listed in Philippine Pesos (PHP).</li>
       <li>Orders with a product subtotal above <strong>₱1,000</strong> automatically receive a <strong>10% discount</strong> at checkout.</li>
-      <li>A fixed <strong>12% Value-Added Tax (VAT)</strong> is applied to the net subtotal in accordance with Philippine tax regulations.</li>
     </ul>
     <h4>4. Shipping &amp; Delivery</h4>
     <p>Orders are dispatched from Bacolod City via your chosen courier (<strong>SPX Express</strong>, <strong>J&amp;T Express</strong>, or <strong>LBC Express</strong>). Shipping fees and estimated delivery times depend on your selected courier and Philippine delivery address.</p>
