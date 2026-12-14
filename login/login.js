@@ -998,7 +998,7 @@ function renderForgotFlow() {
   };
 
   $("#welcome-title").textContent = "Reset your password";
-  $("#welcome-subtitle").textContent = "Enter your email address to receive a 6-digit recovery OTP code.";
+  $("#welcome-subtitle").textContent = "Enter your email address to receive an 8-digit recovery OTP code.";
 
   const startResendTimer = () => {
     clearResendTimer();
